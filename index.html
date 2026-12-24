@@ -143,6 +143,7 @@ main { padding:26px 32px 24px; max-width:1420px; margin:0 auto; }
 .addrow { margin-top:16px; }
 details { margin-top:22px; } summary { cursor:pointer; color:var(--dim); }
 .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(108px,1fr)); gap:12px; margin:18px 0; } .stats div { background:#28292d; border-radius:16px; padding:13px 14px; color:var(--dim); font-size:14px; } .stats b { display:block; color:var(--text); font:400 25px/1.3 var(--num); font-variant-numeric:tabular-nums; letter-spacing:-.03em; white-space:nowrap; }
+.zonein { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:end; margin-top:12px; } .zonein label { font-size:14px; } .zonein label i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; } .zonein input { display:block; width:74px; margin-top:5px; text-align:center; } #zoneBad:not(:empty) { display:block; margin-top:8px; }
 .big { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:18px 0 12px; } .big div { background:#28292d; border-radius:20px; padding:16px 20px; color:var(--dim); font-size:15px; } .big b { display:block; color:var(--text); font:300 50px/1.15 var(--num); letter-spacing:-.045em; font-variant-numeric:tabular-nums; white-space:nowrap; } .big div:first-child { background:var(--yellow); color:#55564f; } .big div:first-child b { color:var(--ink); }
 .big ~ .stats { margin-top:0; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); } .askkg { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 14px; color:var(--dim); font-size:15px; } .askkg input { width:84px; text-align:right; background:#28292d; color:var(--text); }
 .hrbar { display:flex; gap:3px; height:14px; margin:9px 0 8px; } .hrbar i { border-radius:5px; min-width:3px; } .hrkey { display:flex; flex-wrap:wrap; gap:4px 20px; font-size:14px; color:var(--dim); margin-bottom:14px; } .hrkey i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; } .hrkey b { color:var(--text); font-weight:500; margin-left:6px; }
@@ -294,6 +295,7 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
     <section class="tile"><span class="title">Jouw waarden</span>
       <div class="setrow"><div><b>FTP</b><span class="note" id="ftpNote"></span></div><label><input id="ftp" type="number" min="50" max="600" aria-label="FTP in watt"> W</label></div>
       <div class="setrow"><div><b>Maximale hartslag</b><span class="note" id="maxNote"></span></div><label><input id="setMax" type="number" min="120" max="230" aria-label="Maximale hartslag"></label></div>
+      <div class="setrow zoneset"><div><b>Hartslagzones</b><span class="note" id="zoneNote"></span><div class="zonein" id="zoneIn"></div><span class="warn" role="alert" id="zoneBad"></span></div></div>
       <div class="setrow"><div><b>Gewicht</b><span class="note">Voor je verbrande kcal, kilometers en watt per kilo.</span></div><label><input id="setKg" type="number" min="30" max="250" step="0.1" aria-label="Gewicht in kilo"> kg</label></div>
       <div class="row" style="margin-top:18px"><button id="setTest">FTP-test doen</button></div>
     </section>
@@ -375,7 +377,7 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
     <div><h3>Sturen op</h3><div class="seg" id="autoBy"><button data-v="w">Vermogen</button><button data-v="hr">Hartslag</button></div></div>
     <div><h3>Zwaarte</h3><div class="seg" id="autoLevel"><button data-v="0">Licht</button><button data-v="1">Normaal</button><button data-v="2">Zwaar</button></div></div>
   </div>
-  <div id="autoHr" hidden><label class="row">Mijn maximale hartslag <input id="autoMax" type="number" min="120" max="230" style="width:92px"></label><span class="note" id="autoHrNote"></span><span class="note" id="autoZones" hidden>Je hartslagzones komen van Strava. Wijzigen kan bij Instellingen.</span></div>
+  <div id="autoHr" hidden><label class="row">Mijn maximale hartslag <input id="autoMax" type="number" min="120" max="230" style="width:92px"></label><span class="note" id="autoHrNote"></span><span class="note" id="autoZones" hidden>Je gebruikt je eigen hartslagzones. Wijzigen kan bij Instellingen.</span></div>
   <div class="autoview"><div class="top"><span class="title" id="autoName"></span><button class="small" id="autoAgain">Andere versie</button></div><svg id="autoChart" class="chart" preserveAspectRatio="none"></svg><div id="autoWhat"></div><div class="note" id="autoWhy"></div></div>
   <div class="row"><button id="autoRide" class="primary">Nu fietsen</button><button id="autoSave">Bewaren en aanpassen</button><span class="gap"></span><button id="autoClose" class="quiet">Sluiten</button></div>
 </dialog>
@@ -903,7 +905,7 @@ const isoDay = t => dkey(t), rowOf = m => `| ${isoDay(m.id)} | ${fmt(m.time)} | 
 /* Wie, waarmee en in welke vorm: hoort bij elk rapport. */
 function coachContext(all, now = new Date()) {
   const f = form(all, now), lim = hrLimits(), c = settings.coach || {}, out = [], from = { test: "eigen test in de app", strava: "overgenomen van Strava", self: "zelf ingevuld, niet bevestigd met een test in de app" }[settings.ftpFrom] || "standaardwaarde, niet bevestigd met een test", today = dkey(now);
-  out.push("## Sporter en instellingen", "", `- Gewicht: ${c.kg ? c.kg + " kg" : "niet ingevuld"}`, `- Doel en achtergrond: ${c.about ? c.about.replace(/\s+/g, " ").trim() : "niet ingevuld"}`, `- FTP nu: ${settings.ftp} W${c.kg ? ` (${one(settings.ftp / c.kg)} W/kg)` : ""}, ${from}`, `- Maximale hartslag: ${settings.hrTop || "niet ingevuld"}`, `- Hartslagzones: ${lim ? `Z1 tot ${lim[0]}, Z2 ${lim[0] + 1}–${lim[1]}, Z3 ${lim[1] + 1}–${lim[2]}, Z4 ${lim[2] + 1}–${lim[3]}, Z5 vanaf ${lim[3] + 1} (${goodZones(settings.hrZones) ? "van Strava" : "berekend uit maximum"})` : "niet ingesteld"}`, `- Vermogenszones: Z1 tot 55%, Z2 tot 75%, Z3 tot 90%, Z4 tot 105%, Z5 tot 120%, Z6 daarboven (% van FTP)`);
+  out.push("## Sporter en instellingen", "", `- Gewicht: ${c.kg ? c.kg + " kg" : "niet ingevuld"}`, `- Doel en achtergrond: ${c.about ? c.about.replace(/\s+/g, " ").trim() : "niet ingevuld"}`, `- FTP nu: ${settings.ftp} W${c.kg ? ` (${one(settings.ftp / c.kg)} W/kg)` : ""}, ${from}`, `- Maximale hartslag: ${settings.hrTop || "niet ingevuld"}`, `- Hartslagzones: ${lim ? `Z1 tot ${lim[0]}, Z2 ${lim[0] + 1}–${lim[1]}, Z3 ${lim[1] + 1}–${lim[2]}, Z4 ${lim[2] + 1}–${lim[3]}, Z5 vanaf ${lim[3] + 1} (${goodZones(settings.hrZones) ? zoneFrom() : "berekend uit maximum"})` : "niet ingesteld"}`, `- Vermogenszones: Z1 tot 55%, Z2 tot 75%, Z3 tot 90%, Z4 tot 105%, Z5 tot 120%, Z6 daarboven (% van FTP)`);
   out.push("", "## Vorm en belasting", "", `- Conditie (gemiddelde dagbelasting, ± 6 weken): ${one(f.fit)}`, `- Vermoeidheid (± 1 week): ${one(f.tired)}`, `- Verschil: ${one(f.fit - f.tired)}${f.days < 21 ? ` (pas ${f.days} dagen gegevens, dus nog onbetrouwbaar)` : ""}`, "", "| Week vanaf | Ritten | Tijd | Belasting |", "|---|---|---|---|");
   for (let i = 0; i < 12; i++) { const a = plusDays(monday(now), -7 * i), b = plusDays(a, 7), q = all.filter(m => m.id >= a && m.id < b); out.push(`| ${isoDay(a)}${i ? "" : " (loopt nog)"} | ${q.length} | ${fmt(q.reduce((x, m) => x + m.time, 0))} | ${q.reduce((x, m) => x + (m.load || 0), 0)} |`); }
   out.push("", `Records: ${SPANS.map(([k, l]) => { const b = all.filter(m => m.best?.[k]).sort((x, y) => y.best[k] - x.best[k])[0]; return `${l} ${b ? `${b.best[k]} W (${isoDay(b.id)})` : "nog geen"}`; }).join(", ")}`);
@@ -1257,10 +1259,24 @@ const guessed = () => !settings.ftpFrom, onDay = x => x ? new Date(x).toLocaleDa
 function ftpText() { $("ftpNote").textContent = { test: `Uit je eigen test${settings.ftpAt ? " van " + onDay(settings.ftpAt) : ""}.`, strava: "Overgenomen van Strava.", self: "Zelf ingevuld." }[settings.ftpFrom] || "Dit is nog een schatting. Al je workouts in % FTP rekenen hiermee, dus doe een keer de test."; $("ftpNote").classList.toggle("warn", guessed()); }
 async function renderSet() {
   $("ftp").value = settings.ftp; ftpText(); $("setMax").value = settings.hrTop || ""; $("setKg").value = settings.coach?.kg || ""; $("setTest").disabled = active();
-  $("maxNote").textContent = goodZones(settings.hrZones) ? "Je hartslagzones komen nu van Strava." : "Hiermee berekent de app je hartslagzones.";
+  $("maxNote").textContent = goodZones(settings.hrZones) ? "Je hebt eigen hartslagzones, dus die gaan voor." : "Hiermee berekent de app je hartslagzones."; renderZones();
   const n = await unsaved(); $("backupNote").textContent = `${settings.backupAt ? `Laatste op ${onDay(settings.backupAt)}` : "Nog geen back-up gemaakt"}${n ? `, ${n} ${n === 1 ? "rit staat" : "ritten staan"} er nog niet in` : ""}. Bevat je workouts, planning, ritten en waarden.`;
 }
-$("setMax").onchange = e => { const v = Math.round(Number(e.target.value)), ok = !e.target.value || v >= 120 && v <= 230; e.target.classList.toggle("bad", !ok); if (ok) { settings.hrTop = v || undefined; save("settings", settings); } };
+/* Zones invullen zoals Garmin ze toont: de hartslag waarop zone 2 tot en met 5 beginnen. */
+const zoneFrom = () => ({ garmin: "van Garmin", self: "zelf ingevuld" }[settings.hrFrom] || "van Strava");
+function renderZones() {
+  const own = goodZones(settings.hrZones), l = hrLimits(); $("zoneBad").textContent = "";
+  $("zoneNote").textContent = `Waar elke zone begint. ${own ? `Nu ${zoneFrom()}.` : l ? "Nu berekend uit je maximale hartslag." : "Neem ze over van je horloge, of vul je maximale hartslag in."}`;
+  $("zoneIn").innerHTML = [2, 3, 4, 5].map((n, i) => `<label><i style="background:var(--h${n})"></i>Zone ${n}<input type="number" min="61" max="231" value="${l ? l[i] + 1 : ""}" aria-label="Begin van zone ${n}"></label>`).join("") + (own ? '<button class="small" id="zoneReset">Weer berekenen</button>' : "");
+  if (own) $("zoneReset").onclick = () => { settings.hrZones = settings.hrFrom = undefined; save("settings", settings); renderSet(); };
+}
+$("zoneIn").onchange = () => {
+  const v = [...$("zoneIn").querySelectorAll("input")].map(i => i.value); if (v.some(x => !x)) return;
+  const z = v.map(x => Math.round(Number(x)) - 1); if (!goodZones(z)) { $("zoneBad").textContent = "Nog niet bewaard: elke zone moet minstens 5 slagen hoger beginnen dan de vorige."; return; }
+  settings.hrZones = z; settings.hrFrom = "self"; save("settings", settings); $("zoneBad").textContent = ""; $("zoneNote").textContent = "Waar elke zone begint. Nu zelf ingevuld."; $("maxNote").textContent = "Je hebt eigen hartslagzones, dus die gaan voor.";
+  if (!$("zoneReset")) { const a = document.activeElement, at = [...$("zoneIn").querySelectorAll("input")].indexOf(a); renderZones(); $("zoneIn").querySelectorAll("input")[at]?.focus(); }
+};
+$("setMax").onchange = e => { const v = Math.round(Number(e.target.value)), ok = !e.target.value || v >= 120 && v <= 230; e.target.classList.toggle("bad", !ok); if (ok) { settings.hrTop = v || undefined; save("settings", settings); renderZones(); } };
 $("setKg").onchange = e => { const v = Number(e.target.value), ok = !e.target.value || v >= 30 && v <= 250; e.target.classList.toggle("bad", !ok); if (ok) { settings.coach = { ...settings.coach, kg: v ? Math.round(v * 10) / 10 : undefined }; save("settings", settings); } };
 $("setTest").onclick = () => startWorkout(ftpTest()); $("setImport").onclick = () => $("file").click();
 /* Ritten van na de laatste back-up. */
@@ -1401,7 +1417,7 @@ async function stravaProfile() {
     + item("Hartslagzones", !p.zones ? "Op Strava staan geen bruikbare hartslagzones." : `Zone 2 is ${p.zones[0] + 1}–${p.zones[1]}, zone 4 is ${p.zones[2] + 1}–${p.zones[3]}. ${p.own ? "Zelf ingesteld op Strava." : "Standaard berekend door Strava."}${same ? " Je gebruikt deze." : ""}`, p.zones && "sZones", same ? "Niet meer gebruiken" : "Overnemen");
   if ($("sFtp")) $("sFtp").onclick = () => { settings.ftp = p.ftp; settings.ftpFrom = "strava"; settings.ftpAt = Date.now(); save("settings", settings); refresh(); };
   if ($("sKg")) $("sKg").onclick = () => { settings.coach = { ...settings.coach, kg: p.kg }; save("settings", settings); refresh(); };
-  if ($("sZones")) $("sZones").onclick = () => { settings.hrZones = same ? undefined : p.zones; save("settings", settings); refresh(); };
+  if ($("sZones")) $("sZones").onclick = () => { settings.hrZones = same ? undefined : p.zones; settings.hrFrom = undefined; save("settings", settings); refresh(); };
 }
 function stravaPill() { pill("btnStrava", strava.linked ? "on" : "off", "Strava gekoppeld", "Strava koppelen"); }
 let afterLink = null;
@@ -1876,8 +1892,8 @@ $("btnDelete").onclick = () => {
 $("btnBackup").onclick = async () => { await backup(); renderSet(); };
 async function backup() {
   const all = []; for (const m of await rides.list()) { const q = await rides.get(m.id); if (q) all.push(q); }
-  const { ftp, ftpFrom, ftpAt, hrTop, hrZones, sound, coach } = settings;
-  download(`cadence-bike-backup-${dkey(new Date())}.json`, JSON.stringify({ cadenceBike: 1, settings: { ftp, ftpFrom, ftpAt, hrTop, hrZones, sound, coach }, workouts, plan, rides: all }), "application/json");
+  const { ftp, ftpFrom, ftpAt, hrTop, hrZones, hrFrom, sound, coach } = settings;
+  download(`cadence-bike-backup-${dkey(new Date())}.json`, JSON.stringify({ cadenceBike: 1, settings: { ftp, ftpFrom, ftpAt, hrTop, hrZones, hrFrom, sound, coach }, workouts, plan, rides: all }), "application/json");
   settings.backupAt = Date.now(); settings.backupLater = undefined; save("settings", settings);
 }
 async function restore(d) {
@@ -1890,7 +1906,7 @@ async function restore(d) {
     const segs = (Array.isArray(x.segs) ? x.segs : []).map(s => ({ start: num(s.start), end: num(s.end), a: num(s.a), b: num(s.b), ...(s.heart ? { heart: true, hrMin: num(s.hrMin), hrMax: num(s.hrMax) } : {}) }));
     await rides.put({ id, name: String(x.name || "Rit").slice(0, 60), time: num(x.time), samples, segs, feedback: (Array.isArray(x.feedback) ? x.feedback : []).map(q => ({ seg: num(q.seg), rpe: num(q.rpe) })), rpe: num(x.rpe) || undefined, notes: String(x.notes || "").slice(0, 1000), feel: Object.fromEntries(FEEL.map(([k]) => [k, clamp(num(x.feel?.[k]), 0, 5) || undefined])), ftp: num(x.ftp) || settings.ftp, test: !!x.test, newFtp: num(x.newFtp) || undefined, wid: key(x.wid) || undefined, strava: num(x.strava) || undefined }); n.r++;
   }
-  const s = d.settings || {}; if (num(s.ftp) >= 50 && num(s.ftp) <= 600) { settings.ftp = Math.round(num(s.ftp)); settings.ftpFrom = ['test', 'strava', 'self'].includes(s.ftpFrom) ? s.ftpFrom : settings.ftpFrom; settings.ftpAt = num(s.ftpAt) || undefined; } if (num(s.hrTop) >= 120 && num(s.hrTop) <= 230) settings.hrTop = Math.round(num(s.hrTop)); if (goodZones(s.hrZones)) settings.hrZones = s.hrZones; if (s.coach && !settings.coach) settings.coach = { kg: num(s.coach.kg) >= 30 && num(s.coach.kg) <= 250 ? num(s.coach.kg) : undefined, about: String(s.coach.about || "").slice(0, 2000) };
+  const s = d.settings || {}; if (num(s.ftp) >= 50 && num(s.ftp) <= 600) { settings.ftp = Math.round(num(s.ftp)); settings.ftpFrom = ['test', 'strava', 'self'].includes(s.ftpFrom) ? s.ftpFrom : settings.ftpFrom; settings.ftpAt = num(s.ftpAt) || undefined; } if (num(s.hrTop) >= 120 && num(s.hrTop) <= 230) settings.hrTop = Math.round(num(s.hrTop)); if (goodZones(s.hrZones)) { settings.hrZones = s.hrZones; settings.hrFrom = ["garmin", "self"].includes(s.hrFrom) ? s.hrFrom : undefined; } if (s.coach && !settings.coach) settings.coach = { kg: num(s.coach.kg) >= 30 && num(s.coach.kg) <= 250 ? num(s.coach.kg) : undefined, about: String(s.coach.about || "").slice(0, 2000) };
   save("workouts", workouts); savePlan(); save("settings", settings); show("home");
   const c = (k, a, b) => `${k} ${k === 1 ? a : b}`; say(`Back-up teruggezet: ${c(n.w, "workout", "workouts")}, ${c(n.p, "geplande rit", "geplande ritten")} en ${c(n.r, "gereden rit", "gereden ritten")}. Je FTP staat op ${settings.ftp} W.`);
 }
