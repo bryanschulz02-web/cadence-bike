@@ -143,7 +143,11 @@ main { padding:26px 32px 24px; max-width:1420px; margin:0 auto; }
 .addrow { margin-top:16px; }
 details { margin-top:22px; } summary { cursor:pointer; color:var(--dim); }
 .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(108px,1fr)); gap:12px; margin:18px 0; } .stats div { background:#28292d; border-radius:16px; padding:13px 14px; color:var(--dim); font-size:14px; } .stats b { display:block; color:var(--text); font:400 25px/1.3 var(--num); font-variant-numeric:tabular-nums; letter-spacing:-.03em; white-space:nowrap; }
-.stats div:nth-child(2) { background:var(--yellow); color:#55564f; } .stats div:nth-child(2) b { color:var(--ink); }
+.big { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:18px 0 12px; } .big div { background:#28292d; border-radius:20px; padding:16px 20px; color:var(--dim); font-size:15px; } .big b { display:block; color:var(--text); font:300 50px/1.15 var(--num); letter-spacing:-.045em; font-variant-numeric:tabular-nums; white-space:nowrap; } .big div:first-child { background:var(--yellow); color:#55564f; } .big div:first-child b { color:var(--ink); }
+.big ~ .stats { margin-top:0; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); } .askkg { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 14px; color:var(--dim); font-size:15px; } .askkg input { width:84px; text-align:right; background:#28292d; color:var(--text); }
+.hrbar { display:flex; gap:3px; height:14px; margin:9px 0 8px; } .hrbar i { border-radius:5px; min-width:3px; } .hrkey { display:flex; flex-wrap:wrap; gap:4px 20px; font-size:14px; color:var(--dim); margin-bottom:14px; } .hrkey i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; } .hrkey b { color:var(--text); font-weight:500; margin-left:6px; }
+#summary { scrollbar-width:thin; scrollbar-color:#55565d transparent; width:min(900px,calc(100vw - 32px)); padding-bottom:0; outline:0; } #summary .acts { position:sticky; bottom:0; margin:6px -28px 0; padding:15px 28px; background:#303136; border-top:1px solid #42434a; } .garmin { margin:0 0 14px; scroll-margin-bottom:90px; }
+@media (max-width:600px) { .big { gap:8px; } .big div { padding:12px 13px; } .big b { font-size:31px; } }
 .plot { background:#28292d; border-radius:16px; padding:14px 16px; margin:12px 0; } .plot svg { display:block; width:100%; height:116px; } .plot .label { display:flex; justify-content:space-between; margin-bottom:8px; }
 .result { background:var(--paper); color:var(--ink); border-radius:16px; padding:16px 20px; margin:16px 0; font-size:18px; } .result button { margin-top:10px; }
 dialog { width:min(600px,calc(100vw - 32px)); max-height:calc(100vh - 40px); border:0; border-radius:24px; padding:26px 28px; background:#303136; color:var(--text); } dialog::backdrop { background:#141518c7; }
@@ -237,7 +241,6 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
 </main>
 
 <main id="viewRide" hidden>
-  <section id="summary" class="tile" hidden></section>
   <div id="cockpit">
   <div class="ridehead"><h1 id="rideName"></h1><span id="cue"></span><span id="rideState"></span></div>
   <div class="ask tile" id="ask" hidden>Hoe zwaar was dat? <span class="note">1 is heel licht, 10 is alles gegeven. Je kunt ook een cijfertoets gebruiken (0 = 10).</span><div class="rpe" id="askScale" style="margin-bottom:0"></div></div>
@@ -291,7 +294,7 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
     <section class="tile"><span class="title">Jouw waarden</span>
       <div class="setrow"><div><b>FTP</b><span class="note" id="ftpNote"></span></div><label><input id="ftp" type="number" min="50" max="600" aria-label="FTP in watt"> W</label></div>
       <div class="setrow"><div><b>Maximale hartslag</b><span class="note" id="maxNote"></span></div><label><input id="setMax" type="number" min="120" max="230" aria-label="Maximale hartslag"></label></div>
-      <div class="setrow"><div><b>Gewicht</b><span class="note">Alleen voor watt per kilo in je coachrapport.</span></div><label><input id="setKg" type="number" min="30" max="250" step="0.1" aria-label="Gewicht in kilo"> kg</label></div>
+      <div class="setrow"><div><b>Gewicht</b><span class="note">Voor je verbrande kcal, kilometers en watt per kilo.</span></div><label><input id="setKg" type="number" min="30" max="250" step="0.1" aria-label="Gewicht in kilo"> kg</label></div>
       <div class="row" style="margin-top:18px"><button id="setTest">FTP-test doen</button></div>
     </section>
     <section class="tile"><span class="title">Je gegevens</span>
@@ -354,6 +357,7 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
   <p class="note">Het rapport blijft op je Mac tot jij het zelf verstuurt.</p>
   <div class="row"><button id="coachCopy" class="primary">Kopiëren</button><button id="coachSave">Downloaden</button><span class="gap"></span><button id="coachClose" class="quiet" autofocus>Sluiten</button></div>
 </dialog>
+<dialog id="summary" aria-label="Je rit zit erop" tabindex="-1"></dialog>
 <dialog id="stop" aria-labelledby="stopTitle"><h2 id="stopTitle">Rit stoppen?</h2><p class="note" id="stopWhat" style="margin:10px 0 22px"></p><div class="row"><button id="stopNo" class="primary" autofocus>Verder fietsen</button><button id="stopYes">Stoppen en bewaren</button></div></dialog>
 <dialog id="fresh" aria-labelledby="freshTitle">
   <h2 id="freshTitle">Nieuwe workout</h2>
@@ -768,7 +772,7 @@ function toggleRide() {
   if (!trainer) return void connect("trainer");
   if (ride.status === "done") prepare(ride.free ? null : ride.test ? ftpTest() : workouts.find(w => w.id === load("last")) || workouts[0]);
   if (!ride.free && !ride.total) return say("Deze workout heeft nog geen blokken.");
-  if (ride.status === "ready") { ride.demo = demo; $("summary").hidden = true; if (pending && !demo) { keep(toRecord(pending)); pending = null; } }
+  if (ride.status === "ready") { ride.demo = demo; if (pending && !demo) { keep(toRecord(pending)); pending = null; } }
   audio(); keepAwake(); say(""); setStatus("waiting"); render();
   if (ride.segs.some(s => s.heart) && !heartNow()) ride.warned = true, say("Deze workout stuurt op je hartslag, maar er komt nog geen hartslag binnen. Verbind je horloge, anders blijft het startwattage staan.");
 }
@@ -803,19 +807,19 @@ function countdown() {
   const left = Math.ceil(ride.segs[segIndex()].end - ride.pos), key = segIndex() * 10 + left;
   if (left <= 3 && ride.beeped !== key) { ride.beeped = key; beep(left === 1 ? 880 : 620); }
 }
-const toRecord = x => ({ id: x.samples[0][0], name: x.name, time: x.time, samples: x.samples, segs: x.segs, feedback: x.feedback, rpe: x.rpe, ftp: x.ftp || settings.ftp, test: x.test, wid: x.wid, newFtp: x.test ? ftpResult(x.samples) : undefined });
+const toRecord = x => ({ id: x.samples[0][0], name: x.name, time: x.time, samples: x.samples, segs: x.segs, feedback: x.feedback, rpe: x.rpe, ftp: x.ftp || settings.ftp, kg: x.kg || settings.coach?.kg, test: x.test, wid: x.wid, newFtp: x.test ? ftpResult(x.samples) : undefined });
 /* Tussentijdse kopie van de hele rit, zodat je verder kunt als de app per ongeluk sluit. */
 function store() { if (!ride.demo && active() && ride.samples.length) save("active", ride); }
 function endRide() {
   if (document.documentElement.classList.contains("full")) fullscreen();
   mini?.close(); store(); setStatus("done"); ride.ask = null; lock?.release().catch(() => {}); lock = null;
-  if (ride.samples.length) { const r = toRecord(ride); if (!ride.demo) keep(r); showDetail(r, $("summary"), { demo: ride.demo, after: true }); show("ride"); }
+  if (ride.samples.length) { const r = toRecord(ride); if (!ride.demo) keep(r); show("home"); showDetail(r, $("summary"), { demo: ride.demo, after: true }); if (!$("summary").open) $("summary").showModal(); $("summary").focus(); $("summary").scrollTop = 0; }
   render();
 }
 let pending = load("active", null); if (!pending?.samples?.length) pending = null;
 function resume() {
   ride = Object.assign(pending, { demo: false, status: "paused", note: null, warned: false, low: 0 }); pending = null;
-  $("summary").hidden = true; drawChart($("rideChart"), ride.segs); $("chartTile").classList.toggle("free", ride.free); $("rideChart").style.display = ride.free ? "none" : ""; show("ride"); render();
+  drawChart($("rideChart"), ride.segs); $("chartTile").classList.toggle("free", ride.free); $("rideChart").style.display = ride.free ? "none" : ""; show("ride"); render();
 }
 
 /* ---- FTP-test ---- 5 minuten losrijden, daarna elke minuut 20 watt erbij. FTP = 75% van je beste minuut. */
@@ -877,7 +881,7 @@ function coachRide(r, { all = [], step = 10, level = "#" } = {}) {
   add(`${level} Rit: ${r.name}`, "", `- Start: ${new Date(id).toLocaleString("nl-NL", { dateStyle: "full", timeStyle: "short" })}`, `- Gefietst: ${fmt(r.time)}${planned ? `, gepland ${fmt(planned)}, ${done}% van de workout doorlopen` : ", vrij fietsen zonder plan"}`,
     `- Pauzes: ${pauses.length ? `${pauses.length} (${pauses.map(p => `${fmt(p[1])} na ${fmt(p[0])}`).join(", ")})` : "geen"}`, `- Soort sturing: ${r.segs?.some(g => g.heart) ? "hartslag (app past wattage aan)" : r.segs?.length ? "vermogen (ERG)" : "vrij gekozen wattage (ERG)"}`, `- FTP tijdens deze rit: ${ftp} W`, `- Zwaarte hele rit (1–10): ${r.rpe || "niet ingevuld"}${r.rpe ? `, sessiebelasting ${Math.round(r.rpe * r.time / 60)} (zwaarte × minuten)` : ""}`);
   add(`- Check-in (1–5): ${FEEL.map(([k, l]) => `${l.toLowerCase()} ${r.feel?.[k] ? `${r.feel[k]} (${FEELS[r.feel[k]]})` : "niet ingevuld"}`).join(", ")}`, `- Opmerking van de sporter: ${r.notes ? r.notes.replace(/\s+/g, " ").trim() : "geen"}`); if (r.newFtp) add(`- FTP-test: uitslag ${r.newFtp} W (75% van de beste minuut in een oplopende test)`);
-  H(1, "Vermogen"); add("| Maat | Waarde |", "|---|---|", `| Gemiddeld | ${Math.round(avg)} W${kg ? ` (${one(avg / kg)} W/kg)` : ""} |`, `| Gewogen vermogen (NP) | ${Math.round(np)} W${kg ? ` (${one(np / kg)} W/kg)` : ""} |`, `| Intensiteit (NP / FTP) | ${two(np / ftp)} |`, `| Variabiliteit (NP / gemiddeld) | ${avg ? two(np / avg) : "–"} |`, `| Belasting (100 = 1 uur op FTP) | ${A.load} |`, `| Hoogste seconde | ${Math.max(...w)} W |`, `| Arbeid | ${Math.round(w.reduce((a, b) => a + b, 0) / 1000)} kJ |`);
+  H(1, "Vermogen"); add("| Maat | Waarde |", "|---|---|", `| Gemiddeld | ${Math.round(avg)} W${kg ? ` (${one(avg / kg)} W/kg)` : ""} |`, `| Gewogen vermogen (NP) | ${Math.round(np)} W${kg ? ` (${one(np / kg)} W/kg)` : ""} |`, `| Intensiteit (NP / FTP) | ${two(np / ftp)} |`, `| Variabiliteit (NP / gemiddeld) | ${avg ? two(np / avg) : "–"} |`, `| Belasting (100 = 1 uur op FTP) | ${A.load} |`, `| Hoogste seconde | ${Math.max(...w)} W |`, `| Arbeid | ${Math.round(w.reduce((a, b) => a + b, 0) / 1000)} kJ |`, `| Verbranding (berekend uit vermogen en ${kg || 75} kg${kg ? "" : ", gewicht onbekend"}) | ${Math.round(burned(r))} kcal |`, `| Afstand (berekend, vlakke weg zonder wind) | ${one(track(r).pop().d / 1000)} km |`);
   const target = s.filter(q => q[7]); if (target.length) add(`| Binnen 5% van doel | ${pctOf(target.filter(q => Math.abs(q[1] - q[7]) <= q[7] * .05).length, target.length)} |`, `| Binnen 10% van doel | ${pctOf(target.filter(q => Math.abs(q[1] - q[7]) <= q[7] * .1).length, target.length)} |`, `| Gemiddelde afwijking van doel | ${one(avgOf(target.map(q => q[1] - q[7])))} W |`);
   const sums = [0]; w.forEach(x => sums.push(sums[sums.length - 1] + x)); const best = k => { let b = 0; for (let i = k; i <= n; i++) b = Math.max(b, sums[i] - sums[i - k]); return Math.round(b / k); };
   add("", `Beste gemiddelden: ${[[5, "5 s"], [15, "15 s"], [30, "30 s"], [60, "1 min"], [180, "3 min"], [300, "5 min"], [600, "10 min"], [1200, "20 min"], [1800, "30 min"], [3600, "60 min"]].filter(x => x[0] <= n).map(([k, l]) => `${l} ${best(k)} W`).join(", ") || "rit te kort"}`, "", `Tijd per vermogenszone: ${A.zones.map((x, i) => `Z${i + 1} ${fmt(x)} (${pctOf(x, n)})`).join(", ")}`);
@@ -937,11 +941,41 @@ function plots(r) {
   };
   return box;
 }
+/* ---- Verbranding en afstand ----
+   Verbranding: ACSM-formule voor fietsen. Zuurstof per minuut (ml) = 10,8 x watt + 7 x gewicht; 1 liter zuurstof is 5 kcal.
+   Die telt je ruststofwisseling mee en klopt daardoor ook bij rustige ritten. Hartslag blijft er bewust buiten: gemeten vermogen is nauwkeuriger.
+   Afstand: snelheid op een vlakke weg zonder wind bij dit vermogen, met traagheid, fiets van 9 kg, CdA 0,32 en rolweerstand 0,004.
+   De snelheid van de trainer zelf hangt af van je versnelling en is daarom niet bruikbaar. */
+const weightOf = r => r.kg || settings.coach?.kg || 75;
+const burned = r => { const kg = weightOf(r); return r.samples.reduce((a, s) => a + 10.8 * s[1] + 7 * kg, 0) / 60 / 1000 * 5; };
+function track(r) {
+  const m = weightOf(r) + 9; let e = 0, d = 0;
+  return r.samples.map(s => { const v = Math.sqrt(2 * e / m); e = Math.max(0, e + s[1] * .97 - (m * 9.81 * .004 + .5 * 1.2 * .32 * v * v) * v); const u = Math.sqrt(2 * e / m); d += (v + u) / 2; return { d, v: u }; });
+}
+function hardest(w, n) { let sum = 0, best = 0; w.forEach((x, i) => { sum += x; if (i >= n) sum -= w[i - n]; if (i >= n - 1) best = Math.max(best, sum / n); }); return Math.round(best); }
+const garminFile = r => `rit-${dkey(new Date(r.samples[0][0]))}.fit`;
+/* Garmin laat apps van particulieren alleen gegevens ophalen, niet uploaden. Daarom: bestand klaarzetten en de importpagina openen. */
+function garminButton(r, row) {
+  const b = document.createElement("button"); b.textContent = "Naar Garmin"; row.append(b);
+  b.onclick = () => {
+    download(garminFile(r), fit(r), "application/octet-stream"); open("https://connect.garmin.com/app/import-data", "_blank", "noopener");
+    if (!row.parentElement.querySelector(".garmin")) row.insertAdjacentHTML("beforebegin", `<div class="offer garmin" role="status"><div><b>Nog één stap bij Garmin</b><span>Het bestand ${garminFile(r)} staat in je downloads. Sleep het op de Garmin-pagina die net is geopend en klik daar op importeren. Nam je horloge deze rit zelf ook op, dan staat hij er dubbel in.</span></div></div>`);
+    row.parentElement.querySelector(".garmin").scrollIntoView({ block: "end" });
+  };
+}
 const when = t => new Date(t).toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" });
+function numbers(r) {
+  const s = r.samples, w = s.map(q => q[1]), hr = s.map(q => q[2]).filter(Boolean), cad = s.map(q => q[3]).filter(Boolean), A = analyse(r), T = track(r), km = T[T.length - 1].d / 1000, kg = r.kg || settings.coach?.kg, L = hrLimits();
+  const stat = (l, v, tip) => `<div${tip ? ` title="${tip}"` : ""}>${l}<b>${v}</b></div>`, goal = s.filter(q => q[7]), near = goal.filter(q => Math.abs(q[1] - q[7]) <= Math.max(5, q[7] * .05)).length;
+  const z = [0, 0, 0, 0, 0]; if (L) for (const h of hr) z[hrZone(h) - 1]++;
+  return `<div class="big">${stat("Verbrand", `${Math.round(burned(r))} kcal`, "Berekend uit je vermogen en gewicht")}${stat("Afstand", `${one(km)} km`, "Wat je met dit vermogen op een vlakke weg zonder wind zou rijden")}${stat("Tijd", fmt(r.time))}</div>
+    ${kg ? "" : '<label class="askkg">Nu gerekend met 75 kg. Vul je gewicht in voor kloppende kcal en kilometers: <input type="number" min="30" max="250" step="0.1" data-kg aria-label="Gewicht in kilo"> kg</label>'}
+    <div class="stats">${stat("Gemiddeld", mean(w) + " W")}${stat("Gewogen", Math.round(normal(w)) + " W", "Gewogen vermogen: pieken tellen zwaarder mee")}${stat("Hoogste 5 s", hardest(w, Math.min(5, w.length)) + " W")}${kg ? stat("Per kilo", two(mean(w) / kg) + " W") : ""}${hr.length ? stat("Hartslag", mean(hr)) + stat("Max. hartslag", Math.max(...hr)) : ""}${stat("Km per uur", one(km / s.length * 3600), "Gemiddeld, berekend uit je vermogen")}${cad.length ? stat("Cadans", mean(cad), "De cadans van je trainer kan afwijken") : ""}${r.segs?.length && goal.length ? stat("Op doel", pctOf(near, goal.length), "Deel van de tijd binnen 5% van je doelwattage") : ""}${stat("Belasting", A.load, "100 is een uur op je FTP")}${stat("Arbeid", Math.round(w.reduce((a, b) => a + b, 0) / 1000) + " kJ", "Wat je op de pedalen hebt geleverd")}</div>
+    ${L && hr.length ? `<div class="label">Tijd per hartslagzone</div><div class="hrbar">${z.map((n, i) => n ? `<i style="flex:${n};background:var(--h${i + 1})"></i>` : "").join("")}</div><div class="hrkey">${z.map((n, i) => n ? `<span><i style="background:var(--h${i + 1})"></i>Zone ${i + 1}<b>${fmt(n)}</b></span>` : "").join("")}</div>` : ""}`;
+}
 async function showDetail(r, box, { demo: isDemo, after, before }) {
-  const hr = r.samples.map(s => s[2]).filter(Boolean), watts = r.samples.map(s => s[1]), stat = (l, v) => `<div>${l}<b>${v}</b></div>`;
   box.innerHTML = `${isDemo ? `<h2>Klaar: ${esc(r.name)}</h2>` : `<div class="label">${after ? "Klaar! Je kunt je rit een naam geven" : "Naam van je rit"}</div><input class="ridename" maxlength="60" aria-label="Naam van je rit" value="${esc(r.name)}">`}${after ? "" : `<div class="note">${new Date(r.samples[0][0]).toLocaleString("nl-NL", { dateStyle: "full", timeStyle: "short" })}</div>`}
-    ${r.test ? `<div class="result"></div>` : ""}<div class="stats">${stat("Tijd", fmt(r.time))}${stat("Gemiddeld", mean(watts) + " W")}${hr.length ? stat("Hartslag", mean(hr)) + stat("Hoogste", Math.max(...hr)) : ""}${stat("Arbeid", Math.round(watts.reduce((a, b) => a + b, 0) / 1000) + " kJ")}</div>
+    ${r.test ? `<div class="result"></div>` : ""}${numbers(r)}
     ${before ? `<p class="note">Vorige keer, ${when(before.id)}: ${before.avg} W${before.hr ? ` bij hartslag ${before.hr}` : ""}.</p>` : ""}<div class="plots"></div>
     <div class="label">Hoe zwaar was de hele rit?</div><div class="rpe">${scale()}</div>
     <div class="label">Hoe ging het met je? <span class="note">1 is slecht, 5 is goed</span></div><div class="checkin">${FEEL.map(([k, l]) => `<div><span class="label">${l}</span><div class="seg" data-feel="${k}">${[1, 2, 3, 4, 5].map(n => `<button data-n="${n}" title="${FEELS[n]}" aria-label="${l}: ${FEELS[n]}">${n}</button>`).join("")}</div></div>`).join("")}<label class="label">Opmerking voor je coach<textarea rows="2" maxlength="1000" placeholder="Bijvoorbeeld: zware benen van gisteren, laatste blok ging moeizaam">${esc(r.notes || "")}</textarea></label></div>`;
@@ -964,15 +998,16 @@ async function showDetail(r, box, { demo: isDemo, after, before }) {
   box.querySelector(".checkin").onclick = e => { const b = e.target.closest("[data-n]"); if (!b) return; const k = b.parentElement.dataset.feel, n = Number(b.dataset.n); r.feel = { ...r.feel, [k]: r.feel?.[k] === n ? undefined : n }; feel(); if (!isDemo) keep(r); };
   const nm = box.querySelector(".ridename"); if (nm) nm.onchange = async () => { const v = nm.value.trim(); if (!v || v === r.name) { nm.value = r.name; return; } r.name = v; await keep(r); if (!after) renderHist(); };
   let typing; const text = box.querySelector("textarea"), saveText = () => { clearTimeout(typing); if ((r.notes || "") === text.value) return; r.notes = text.value; if (!isDemo) keep(r); }; text.oninput = () => { clearTimeout(typing); typing = setTimeout(saveText, 600); }; text.onblur = saveText;
-  const row = document.createElement("div"); row.className = "row";
+  const kgIn = box.querySelector("[data-kg]"); if (kgIn) kgIn.onchange = async () => { const v = Math.round(Number(kgIn.value) * 10) / 10; if (!(v >= 30 && v <= 250)) return kgIn.classList.add("bad"); saveText(); settings.coach = { ...settings.coach, kg: v }; save("settings", settings); r.kg = v; if (!isDemo) await keep(r); showDetail(r, box, { demo: isDemo, after, before }); };
+  const row = document.createElement("div"); row.className = "row acts";
   const btn = (text, fn, cls) => { const b = document.createElement("button"); b.textContent = text; b.className = cls || ""; b.onclick = () => fn(b); row.append(b); };
+  if (!isDemo) { stravaButton(r, row); garminButton(r, row); }
   btn("Rapport voor coach", () => openCoach(r));
-  if (!isDemo) stravaButton(r, row);
-  if (!isDemo) btn("Bestand downloaden", () => download(`rit-${new Date(r.samples[0][0]).toISOString().slice(0, 10)}.tcx`, tcx(r), "application/xml"));
-  if (after) btn("Klaar", () => { box.hidden = true; show("home"); }, "primary");
+  if (!isDemo && !after) btn("Bestand downloaden", () => download(`rit-${new Date(r.samples[0][0]).toISOString().slice(0, 10)}.tcx`, tcx(r), "application/xml"));
+  if (after) row.insertAdjacentHTML("beforeend", `<span class="gap note">${isDemo ? "Dit was een demo, dus er is niets bewaard." : ""}</span>`);
+  if (after) btn("Klaar", () => box.close(), "primary");
   else btn("Verwijderen", async () => { if (!confirm(`Rit “${r.name}” van ${when(r.id)} verwijderen? Dit kun je niet ongedaan maken.`)) return; await rides.remove(r.id); histId = null; renderHist(); }, "quiet");
-  if (isDemo) row.insertAdjacentHTML("beforeend", '<span class="note">Dit was een demo, dus er is niets bewaard.</span>');
-  box.append(row); box.hidden = false;
+  box.append(row);
 }
 
 /* ---------- automatische workouts ----------
@@ -1060,7 +1095,7 @@ $("autoMin").oninput = e => { auto1.min = Number(e.target.value); save("auto", a
 $("autoMax").oninput = e => { const v = Math.round(Number(e.target.value)), ok = v >= 120 && v <= 230; e.target.classList.toggle("bad", !ok && !!e.target.value); settings.hrTop = ok ? v : undefined; save("settings", settings); renderAuto(); };
 $("autoAgain").onclick = () => { const before = JSON.stringify(autoMade.blocks); for (let i = 0; i < 4; i++) { autoSeed++; renderAuto(); if (JSON.stringify(autoMade.blocks) !== before) break; } };
 function keepAuto() { const w = adopt(autoMade); editId = w.id; chosen = undefined; $("auto").close(); return w; }
-$("autoRide").onclick = () => { const w = keepAuto(); $("summary").hidden = true; prepare(w); show("ride"); };
+$("autoRide").onclick = () => { const w = keepAuto(); prepare(w); show("ride"); };
 $("autoSave").onclick = () => { const w = keepAuto(); if (autoDate) { addPlan(autoDate, w.id); show("plan"); } else show("lib"); };
 $("autoClose").onclick = () => $("auto").close(); const openFresh = () => $("fresh").showModal();
 $("btnNew").onclick = $("btnMake").onclick = openFresh; $("freshClose").onclick = () => $("fresh").close();
@@ -1177,7 +1212,7 @@ function form(all, now = new Date()) {
 }
 /* Bewaart een gemaakte workout, of pakt dezelfde als die al bestaat. */
 function adopt(w) { const same = workouts.find(x => x.name === w.name && JSON.stringify(x.blocks) === JSON.stringify(w.blocks)); if (same) return same; workouts.push(w); save("workouts", workouts); return w; }
-function startWorkout(w) { $("summary").hidden = true; prepare(w); show("ride"); }
+function startWorkout(w) { prepare(w); show("ride"); }
 /* Alleen zichtbaar als er voor vandaag iets gepland staat dat nog niet gereden is. */
 function renderToday(all) {
   const box = $("today"), key = dkey(new Date()), done = new Set(all.filter(m => dkey(m.id) === key).map(m => m.wid));
@@ -1437,12 +1472,36 @@ async function renderHome() {
   if (last) $("btnLast").onclick = () => { histId = last.id; show("hist"); };
 }
 function tcx(r) {
-  const iso = t => new Date(t).toISOString(), last = r.samples[r.samples.length - 1], hr = r.samples.map(s => s[2]).filter(Boolean);
-  const kj = Math.round(r.samples.reduce((a, s) => a + s[1], 0) / 1000);
+  const iso = t => new Date(t).toISOString(), hr = r.samples.map(s => s[2]).filter(Boolean);
+  const T = track(r), kcal = Math.round(burned(r));
   return `<?xml version="1.0" encoding="UTF-8"?>
-<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Biking"><Id>${iso(r.samples[0][0])}</Id><Lap StartTime="${iso(r.samples[0][0])}"><TotalTimeSeconds>${Math.round(r.time)}</TotalTimeSeconds><DistanceMeters>${last[4]}</DistanceMeters><Calories>${Math.min(kj, 65535)}</Calories>${hr.length ? `<AverageHeartRateBpm><Value>${mean(hr)}</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>${Math.max(...hr)}</Value></MaximumHeartRateBpm>` : ""}<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>
-${r.samples.map(s => `<Trackpoint><Time>${iso(s[0])}</Time><DistanceMeters>${s[4]}</DistanceMeters>${s[2] ? `<HeartRateBpm><Value>${s[2]}</Value></HeartRateBpm>` : ""}<Cadence>${clamp(s[3], 0, 254)}</Cadence><Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>${s[1]}</Watts></TPX></Extensions></Trackpoint>`).join("\n")}
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Biking"><Id>${iso(r.samples[0][0])}</Id><Lap StartTime="${iso(r.samples[0][0])}"><TotalTimeSeconds>${Math.round(r.time)}</TotalTimeSeconds><DistanceMeters>${T[T.length - 1].d.toFixed(1)}</DistanceMeters><Calories>${Math.min(kcal, 65535)}</Calories>${hr.length ? `<AverageHeartRateBpm><Value>${mean(hr)}</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>${Math.max(...hr)}</Value></MaximumHeartRateBpm>` : ""}<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>
+${r.samples.map((s, i) => `<Trackpoint><Time>${iso(s[0])}</Time><DistanceMeters>${T[i].d.toFixed(1)}</DistanceMeters>${s[2] ? `<HeartRateBpm><Value>${s[2]}</Value></HeartRateBpm>` : ""}<Cadence>${clamp(s[3], 0, 254)}</Cadence><Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Watts>${s[1]}</Watts></TPX></Extensions></Trackpoint>`).join("\n")}
 </Track></Lap><Notes>${esc(r.name)}</Notes></Activity></Activities></TrainingCenterDatabase>`;
+}
+/* Garmins eigen FIT-formaat. Velden: [nummer, soort, waarde]; soort 0 = enum, 2 = uint8, 132 = uint16, 134 = uint32, 140 = serienummer. */
+function fit(r) {
+  const out = [], S = r.samples, T = track(r), at = t => Math.floor(t / 1000) - 631065600, size = { 0: 1, 2: 1, 132: 2, 134: 4, 140: 4 }, none = { 0: 255, 2: 255, 132: 65535, 134: 4294967295, 140: 0 }, known = {};
+  const put = (v, n) => { for (let i = 0; i < n; i++) out.push(Math.floor(v / 256 ** i) % 256); };
+  const msg = (slot, num, fields) => {
+    if (!known[slot]) { known[slot] = true; out.push(64 | slot, 0, 0); put(num, 2); out.push(fields.length); for (const [n, k] of fields) out.push(n, size[k], k); }
+    out.push(slot); for (const [, k, v] of fields) put(v == null ? none[k] : Math.max(0, Math.round(v)), size[k]);
+  };
+  const t0 = at(S[0][0]), t1 = at(S[S.length - 1][0]), w = S.map(s => s[1]), hr = S.map(s => s[2]).filter(Boolean), cad = S.map(s => s[3]).filter(Boolean), dist = T[T.length - 1].d, timer = Math.round(r.time * 1000), whole = Math.max(timer, (t1 - t0 + 1) * 1000), kcal = Math.min(65534, burned(r));
+  const top = a => a.length ? Math.max(...a) : null, avg = a => a.length ? mean(a) : null, timerEvent = (t, kind) => msg(1, 21, [[253, 134, t], [0, 0, 0], [1, 0, kind]]);
+  msg(0, 0, [[0, 0, 4], [1, 132, 255], [2, 132, 1], [3, 140, t0], [4, 134, t0]]); timerEvent(t0, 0);
+  let prev = 0;
+  S.forEach((s, i) => {
+    const t = at(s[0]); if (t <= prev) return; if (prev && t - prev > 5) { timerEvent(prev, 4); timerEvent(t, 0); } prev = t;
+    msg(2, 20, [[253, 134, t], [5, 134, T[i].d * 100], [6, 132, T[i].v * 1000], [7, 132, s[1]], [3, 2, s[2] || null], [4, 2, s[3] ? clamp(s[3], 0, 254) : null]]);
+  });
+  timerEvent(t1, 4); const speed = dist / S.length * 1000, fast = Math.max(...T.map(x => x.v)) * 1000;
+  msg(3, 19, [[253, 134, t1], [2, 134, t0], [7, 134, whole], [8, 134, timer], [9, 134, dist * 100], [11, 132, kcal], [13, 132, speed], [14, 132, fast], [15, 2, avg(hr)], [16, 2, top(hr)], [17, 2, avg(cad)], [19, 132, mean(w)], [20, 132, top(w)], [0, 0, 9], [1, 0, 1], [25, 0, 2]]);
+  msg(4, 18, [[253, 134, t1], [2, 134, t0], [7, 134, whole], [8, 134, timer], [9, 134, dist * 100], [11, 132, kcal], [14, 132, speed], [15, 132, fast], [16, 2, avg(hr)], [17, 2, top(hr)], [18, 2, avg(cad)], [20, 132, mean(w)], [21, 132, top(w)], [34, 132, normal(w)], [25, 132, 0], [26, 132, 1], [0, 0, 8], [1, 0, 1], [5, 0, 2], [6, 0, 6]]);
+  msg(5, 34, [[253, 134, t1], [0, 134, timer], [1, 132, 1], [2, 0, 0], [3, 0, 26], [4, 0, 1], [5, 134, t1 - new Date(S[0][0]).getTimezoneOffset() * 60]]);
+  const body = out.splice(0); out.push(14, 16); put(2132, 2); put(body.length, 4); out.push(46, 70, 73, 84);
+  const crc = a => { let c = 0; for (const x of a) { c ^= x; for (let i = 0; i < 8; i++) c = c & 1 ? c >> 1 ^ 0xA001 : c >> 1; } return c; };
+  put(crc(out), 2); for (const x of body) out.push(x); put(crc(out), 2); return new Uint8Array(out);
 }
 function download(name, text, type) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -1513,7 +1572,6 @@ function drawTrace(power) {
 }
 const set = (id, t) => { const e = $(id); if (e.textContent !== String(t)) e.textContent = t; };
 function render() {
-  $("cockpit").hidden = !$("summary").hidden;
   const s = ride.segs[segIndex()], next = ride.segs[segIndex() + 1], done = ride.status === "done";
   const pw = live.recent.length && powerFresh() ? mean(live.recent.map(r => r[1])) : null;
   set("rideName", ride.name);
@@ -1829,13 +1887,13 @@ $("btnImport").onclick = () => { $("fresh").close(); $("file").click(); };
 $("file").onchange = async e => { await importFiles([...e.target.files]); e.target.value = ""; };
 document.ondragover = e => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); };
 document.ondrop = e => { if (e.dataTransfer?.files.length) { e.preventDefault(); if (!active()) importFiles([...e.dataTransfer.files]); } };
-$("btnRide").onclick = () => { $("summary").hidden = true; prepare(current()); show("ride"); };
+$("btnRide").onclick = () => { prepare(current()); show("ride"); };
 $("navRide").onclick = $("navBrand").onclick = () => show(active() ? "ride" : "home"); $("navLib").onclick = () => show("lib", true); $("navHist").onclick = () => show("hist"); $("navPlan").onclick = () => show("plan"); $("navProg").onclick = () => show("prog"); $("navSet").onclick = () => show("set");
 window.onresize = () => { if (!$("viewRide").hidden) show("ride"); };
 $("btnOther").onclick = () => show("home");
 $("viewHome").onclick = e => {
   const c = e.target.closest("[data-pick]"); if (!c) return; const id = c.dataset.pick;
-  $("summary").hidden = true; prepare(id === "free" ? null : id === "ftp" ? ftpTest() : workouts.find(w => w.id === id)); show("ride");
+  prepare(id === "free" ? null : id === "ftp" ? ftpTest() : workouts.find(w => w.id === id)); show("ride");
 };
 $("rides").onclick = e => { const b = e.target.closest("[data-ride]"); if (b) { histId = Number(b.dataset.ride); renderHist(); } };
 /* Grote weergave. Weigert de browser echt volledig scherm, dan verdwijnt in elk geval het menu. */
@@ -1856,6 +1914,7 @@ $("btnStart").onclick = toggleRide; $("btnSkip").onclick = skip; $("btnStop").on
   stopFrom = ride.status; if (ride.status !== "paused") setStatus("paused");
   $("stopWhat").textContent = `Je hebt ${fmt(ride.time)} gefietst${ride.free ? "" : ` en nog ${fmt(ride.total - ride.pos)} te gaan`}. De rit staat even op pauze.`; $("stopYes").textContent = ride.demo ? "Demo stoppen" : "Stoppen en bewaren"; $("stop").showModal(); render();
 };
+$("summary").onclose = () => show("home");
 let stopFrom = "";
 $("stopYes").onclick = () => { stopFrom = ""; $("stop").close(); endRide(); };
 $("stopNo").onclick = () => $("stop").close();
