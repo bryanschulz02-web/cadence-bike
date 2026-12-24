@@ -164,6 +164,7 @@ dialog li label { display:block; color:var(--dim); font-size:15px; margin-top:10
 .zrow { display:grid; grid-template-columns:26px 1fr 58px; gap:10px; align-items:center; font-size:14px; color:var(--dim); margin-top:7px; } .zrow i { height:11px; border-radius:6px; background:#55565d; min-width:3px; } .zrow span:last-child { text-align:right; color:var(--text); font-variant-numeric:tabular-nums; } #tilesProg .tile { min-height:262px; }
 .tile.paper .seg, .tile.yellow .seg { background:#2122261a; } .tile.yellow .seg [aria-pressed=true] { background:var(--ink); color:#fff; }
 .newrec { background:var(--yellow); color:var(--ink); border-radius:14px; padding:10px 16px; margin:0 0 14px; font-weight:500; }
+.offer { display:flex; align-items:center; gap:16px; background:#28292d; border-radius:16px; padding:14px 18px; margin:10px 0; } .offer div { flex:1; } .offer b { display:block; font-weight:500; } .offer span { color:var(--dim); font-size:15px; } #stravaMe { margin-bottom:18px; }
 #stravaError { color:var(--alarm); min-height:1.4em; margin:0 0 10px; }
 @media (max-width:860px) {
   body { display:block; } header { position:static; height:auto; border:0; flex-direction:row; flex-wrap:wrap; padding:16px; } .brand { display:none; } nav { flex-direction:row; margin:0; width:100%; } header > button { width:auto; flex:1; }
@@ -326,7 +327,7 @@ dialog li label { display:block; color:var(--dim); font-size:15px; margin-top:10
     <div><h3>Sturen op</h3><div class="seg" id="autoBy"><button data-v="w">Vermogen</button><button data-v="hr">Hartslag</button></div></div>
     <div><h3>Zwaarte</h3><div class="seg" id="autoLevel"><button data-v="0">Licht</button><button data-v="1">Normaal</button><button data-v="2">Zwaar</button></div></div>
   </div>
-  <div id="autoHr" hidden><label class="row">Mijn maximale hartslag <input id="autoMax" type="number" min="120" max="230" style="width:92px"></label><span class="note" id="autoHrNote"></span></div>
+  <div id="autoHr" hidden><label class="row">Mijn maximale hartslag <input id="autoMax" type="number" min="120" max="230" style="width:92px"></label><span class="note" id="autoHrNote"></span><span class="note" id="autoZones" hidden>Je hartslagzones komen van Strava. Wijzigen kan links onderin bij Strava gekoppeld.</span></div>
   <div class="autoview"><div class="top"><span class="title" id="autoName"></span><button class="small" id="autoAgain">Andere versie</button></div><svg id="autoChart" class="chart" preserveAspectRatio="none"></svg><div id="autoWhat"></div><div class="note" id="autoWhy"></div></div>
   <div class="row"><button id="autoRide" class="primary">Nu fietsen</button><button id="autoSave">Bewaren en aanpassen</button><span class="gap"></span><button id="autoClose" class="quiet">Sluiten</button></div>
 </dialog>
@@ -343,8 +344,9 @@ dialog li label { display:block; color:var(--dim); font-size:15px; margin-top:10
     <p class="note">Je codes blijven in deze browser en gaan alleen naar Strava.</p>
   </div>
   <p id="stravaLinked" hidden></p>
+  <div id="stravaMe" hidden></div>
   <p id="stravaError" role="alert"></p>
-  <div class="row"><button id="sLink" class="primary">Koppelen</button><button id="sUnlink" hidden>Ontkoppelen</button><button id="sClose" class="quiet">Sluiten</button></div>
+  <div class="row"><button id="sLink" class="primary">Koppelen</button><button id="sUnlink" hidden>Ontkoppelen</button><button id="sClose" class="quiet" autofocus>Sluiten</button></div>
 </dialog>
 <script>
 "use strict";
@@ -843,7 +845,7 @@ async function showDetail(r, box, { demo: isDemo, after, before }) {
     if (!r.newFtp) q.textContent = "Te kort voor een uitslag. Fiets na het losrijden minstens één minuut door.";
     else {
       q.textContent = `Je FTP is ongeveer ${r.newFtp} W. Ingesteld staat nu ${settings.ftp} W. `;
-      if (!isDemo && r.newFtp !== settings.ftp) { const b = document.createElement("button"); b.className = "primary"; b.textContent = `${r.newFtp} W gebruiken`; b.onclick = () => { settings.ftp = clamp(r.newFtp, 50, 600); save("settings", settings); q.textContent = `Je FTP staat nu op ${settings.ftp} W. Workouts in % FTP rekenen hiermee.`; }; q.append(document.createElement("br"), b); }
+      if (!isDemo && r.newFtp !== settings.ftp) { const b = document.createElement("button"); b.className = "primary"; b.textContent = `${r.newFtp} W gebruiken`; b.onclick = () => { settings.ftp = clamp(r.newFtp, 50, 600); settings.ftpFrom = "test"; save("settings", settings); q.textContent = `Je FTP staat nu op ${settings.ftp} W. Workouts in % FTP rekenen hiermee.`; }; q.append(document.createElement("br"), b); }
     }
   }
   const mark = () => box.querySelectorAll("[data-rpe]").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.rpe) === r.rpe)); mark();
@@ -871,8 +873,16 @@ const AUTO = {
   vo2:    { name: "VO2max", sub: "Je motor vergroten", why: "Korte, zware blokken die je maximale zuurstofopname prikkelen. Plan er een rustige dag na.", work: [10, 16, 22], rpe: 9, open: true, cue: "Hard. Verdeel je krachten en houd je tempo hoog.", v: [[180, 180, 113], [240, 240, 109], [120, 120, 118], { set: 10, rest: 240, p: 118 }] },
   ana:    { name: "Anaeroob", sub: "Korte felle inspanning", why: "Heel korte, felle blokken voor meer punch. Plan er een rustige dag na.", work: [4, 6, 9], rpe: 9, open: true, cue: "Alles geven, daarna echt uitrusten.", v: [[60, 180, 132], [45, 135, 140], [30, 150, 150]] }
 };
+/* Hartslagdoel per soort training: uit je Strava-zones, of anders als deel van je maximum. */
+function hrBand(type, hrTop) {
+  const z = settings.hrZones; let q;
+  if (goodZones(z)) { const [a, b, c, d] = z; q = { rest: [a - 20, a], z2: [Math.max(a + 1, b - 20), b], tempo: [b + 1, c], sweet: [Math.round((b + c) / 2), c + 2], ftp: [c + 1, Math.min(d, c + 10)] }[type]; }
+  else q = AUTO[type].hr.map(x => Math.round(x * hrTop));
+  return { hrMin: q[0], hrMax: Math.max(q[1], q[0] + 5) };
+}
+const hrReady = () => goodZones(settings.hrZones) || !!settings.hrTop;
 function autoWorkout({ type, min, by, level, seed, hrTop }) {
-  const A = AUTO[type], pct = [-3, 0, 2][level], onHeart = by === "hr" && !!A.hr, zone = onHeart && { hrMin: Math.round(A.hr[0] * hrTop), hrMax: Math.round(A.hr[1] * hrTop) };
+  const A = AUTO[type], pct = [-3, 0, 2][level], onHeart = by === "hr" && !!A.hr, zone = onHeart && hrBand(type, hrTop);
   const warm = clamp(Math.round(min * .17), 5, 15) * 60; let cool = clamp(Math.round(min * .1), 4, 10) * 60, main = min * 60 - warm - cool, label = "", body = [], openers = [];
   const effort = (sec, p, x) => onHeart ? { type: "heart", sec, p: p - 4, ...zone, ...x } : { type: "steady", sec, p, ...x };
   if (!A.v) {
@@ -913,7 +923,8 @@ function renderAuto() {
   $("autoBy").querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", (b.dataset.v === "hr") === onHeart); b.disabled = b.dataset.v === "hr" && !canHeart; b.title = b.disabled ? "Deze blokken zijn te kort: je hartslag reageert te traag." : ""; });
   $("autoLevel").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.v) === auto1.level));
   $("autoHr").hidden = !onHeart; if (document.activeElement !== $("autoMax")) $("autoMax").value = settings.hrTop || "";
-  const ready = !onHeart || settings.hrTop; $("autoRide").disabled = !ready || active(); $("autoSave").disabled = !ready;
+  const ready = !onHeart || hrReady(), fromStrava = goodZones(settings.hrZones);
+  $("autoMax").parentElement.hidden = fromStrava; $("autoHrNote").hidden = fromStrava; $("autoZones").hidden = !fromStrava; $("autoRide").disabled = !ready || active(); $("autoSave").disabled = !ready;
   autoMade = ready ? autoWorkout({ ...auto1, by: onHeart ? "hr" : "w", seed: autoSeed, hrTop: settings.hrTop }) : null;
   $("autoName").textContent = autoMade ? autoMade.name : "Vul eerst je maximale hartslag in"; $("autoAgain").hidden = !autoMade;
   const segs = autoMade ? segments(autoMade) : []; drawChart($("autoChart"), segs);
@@ -989,7 +1000,7 @@ function readPlan(d, now = new Date()) {
     prev = m; const start = monday(new Date(year, m, Number(q[1])));
     for (const part of String(text).split("·")) {
       const g = /^\s*(ma|di|wo|do|vr|za|zo)\s*:\s*(.*fiets.*?)(\d{2,3})\s*min/i.exec(part); if (!g) continue;
-      const min = clamp(Number(g[3]), 20, 180), zone2 = /zone\s*2/i.test(g[2]), hr = settings.hrTop && auto1.by === "hr", w = autoWorkout({ type: "z2", min, by: hr ? "hr" : "w", level: zone2 ? 1 : 0, seed: 0, hrTop: settings.hrTop });
+      const min = clamp(Number(g[3]), 20, 180), zone2 = /zone\s*2/i.test(g[2]), hr = hrReady() && auto1.by === "hr", w = autoWorkout({ type: "z2", min, by: hr ? "hr" : "w", level: zone2 ? 1 : 0, seed: 0, hrTop: settings.hrTop });
       if (!zone2) w.name = `Rustige rit, ${min} min`;
       out.push({ w, date: dkey(plusDays(start, DAYS.indexOf(g[1].toLowerCase()))) });
     }
@@ -1145,6 +1156,12 @@ const strava = {
     }
     return null;
   },
+  /* FTP en hartslagzones van je Strava-profiel; null als daar geen toestemming voor is. */
+  async me() {
+    if (!this.data?.profile) return null;
+    const [a, z] = [await this.call("/athlete"), await this.call("/athlete/zones")], ftp = Math.round(Number(a.ftp)), h = z.heart_rate?.zones?.slice(0, 4).map(x => Number(x.max));
+    return { ftp: ftp >= 50 && ftp <= 600 ? ftp : null, zones: goodZones(h) ? h : null, own: !!z.heart_rate?.custom_zones };
+  },
   failed(text) { throw new Error(/duplicate/i.test(text) ? "Deze rit staat al op Strava." : "Strava kon de rit niet verwerken: " + text); }
 };
 function stravaError(status, j) {
@@ -1152,14 +1169,33 @@ function stravaError(status, j) {
   if (status === 429) return "Je hebt de limiet van Strava bereikt. Probeer het over een kwartier opnieuw.";
   return `Strava geeft een fout (${status}${j.message ? ", " + j.message : ""}). Probeer het later opnieuw.`;
 }
+/* Bovengrenzen van zone 1 tot en met 4. */
+const goodZones = h => Array.isArray(h) && h.length === 4 && h.every((x, i) => Number.isInteger(x) && x >= 60 && x <= 230 && (!i || x >= h[i - 1] + 5));
+let asked = 0;
+async function stravaProfile() {
+  const box = $("stravaMe"), turn = ++asked, refresh = () => { if (!$("viewHome").hidden) renderHome(); if (!$("viewLib").hidden) renderLib(); stravaProfile(); };
+  if (!strava.data.profile) {
+    box.innerHTML = '<p class="note">Wil je je FTP en hartslagzones van Strava kunnen overnemen? Koppel dan één keer opnieuw, zodat Strava daar toestemming voor vraagt.</p><button class="small" id="sAgain">Opnieuw koppelen</button>';
+    $("sAgain").onclick = () => openStrava(null, true); return;
+  }
+  if (!box.childElementCount) box.innerHTML = '<p class="note">Je gegevens ophalen…</p>';
+  let p; try { p = await strava.me(); } catch (e) { if (turn === asked) box.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+  if (turn !== asked) return;
+  const same = p.zones && settings.hrZones?.join() === p.zones.join(), item = (title, text, id, label) => `<div class="offer"><div><b>${title}</b><span>${text}</span></div>${id ? `<button class="small" id="${id}">${label}</button>` : ""}</div>`;
+  box.innerHTML = item("FTP", !p.ftp ? "Op Strava staat geen FTP." : p.ftp === settings.ftp ? `${p.ftp} W, gelijk aan hier.` : `Strava: ${p.ftp} W. Hier: ${settings.ftp} W${settings.ftpFrom === "test" ? ", uit je eigen test. Die past het best bij je trainer." : "."}`, p.ftp && p.ftp !== settings.ftp && "sFtp", "Overnemen")
+    + item("Hartslagzones", !p.zones ? "Op Strava staan geen bruikbare hartslagzones." : `Zone 2 is ${p.zones[0] + 1}–${p.zones[1]}, zone 4 is ${p.zones[2] + 1}–${p.zones[3]}. ${p.own ? "Zelf ingesteld op Strava." : "Standaard berekend door Strava."}${same ? " Je gebruikt deze." : ""}`, p.zones && "sZones", same ? "Niet meer gebruiken" : "Overnemen");
+  if ($("sFtp")) $("sFtp").onclick = () => { settings.ftp = p.ftp; settings.ftpFrom = "strava"; save("settings", settings); refresh(); };
+  if ($("sZones")) $("sZones").onclick = () => { settings.hrZones = same ? undefined : p.zones; save("settings", settings); refresh(); };
+}
 function stravaPill() { pill("btnStrava", strava.linked ? "on" : "off", "Strava gekoppeld", "Strava koppelen"); }
 let afterLink = null;
-function openStrava(then) {
-  afterLink = then || null; const d = strava.data, on = strava.linked;
+function openStrava(then, again) {
+  afterLink = then || null; const d = strava.data, on = strava.linked && !again;
   $("stravaTitle").textContent = on ? "Strava" : "Strava koppelen"; $("stravaSetup").hidden = $("sLink").hidden = on; $("stravaLinked").hidden = $("sUnlink").hidden = !on;
   $("stravaLinked").textContent = `Gekoppeld${d?.name ? " met " + d.name : ""}. Na een rit kun je hem met één klik uploaden.`;
   $("sId").value = d?.id || ""; $("sSecret").value = d?.secret || ""; $("sUrl").value = ""; $("stravaError").textContent = "";
-  if (!$("strava").open) $("strava").showModal();
+  if (!$("strava").open) { $("stravaMe").innerHTML = ""; $("strava").showModal(); }
+  $("stravaMe").hidden = !on; if (on) stravaProfile(); else asked++;
 }
 function stravaCodes() {
   const id = $("sId").value.trim(), secret = $("sSecret").value.trim();
@@ -1169,7 +1205,7 @@ function stravaCodes() {
 $("sAllow").onclick = () => {
   const c = stravaCodes(); if (!c) return; $("stravaError").textContent = "";
   const state = newId(); save("strava", { ...c, state });
-  open(`${STRAVA_AUTH}/authorize?` + new URLSearchParams({ client_id: c.id, response_type: "code", redirect_uri: "http://localhost/fietstrainer", approval_prompt: "force", scope: "read,activity:write", state }), "_blank", "noopener");
+  open(`${STRAVA_AUTH}/authorize?` + new URLSearchParams({ client_id: c.id, response_type: "code", redirect_uri: "http://localhost/fietstrainer", approval_prompt: "force", scope: "read,profile:read_all,activity:write", state }), "_blank", "noopener");
 };
 $("sLink").onclick = async () => {
   const fail = m => { $("stravaError").textContent = m; }, c = stravaCodes(); if (!c) return;
@@ -1178,7 +1214,7 @@ $("sLink").onclick = async () => {
   if (!q.get("code") || q.get("state") !== strava.data?.state) return fail("Dit adres hoort niet bij deze koppeling. Klik opnieuw op Toestemming geven en plak het nieuwe adres.");
   if (!(q.get("scope") || "").includes("activity:write")) return fail("De app mag nog geen ritten uploaden. Geef opnieuw toestemming en laat het vinkje bij uploaden aanstaan.");
   $("sLink").disabled = true; fail("");
-  try { save("strava", { ...c, state: strava.data.state }); await strava.token({ grant_type: "authorization_code", code: q.get("code") }); stravaPill(); const next = afterLink; if (next) { $("strava").close(); next(); } else openStrava(); }
+  try { save("strava", { ...c, state: strava.data.state, profile: (q.get("scope") || "").includes("profile:read_all") }); await strava.token({ grant_type: "authorization_code", code: q.get("code") }); stravaPill(); const next = afterLink; if (next) { $("strava").close(); next(); strava.me().then(p => { if (p?.ftp && p.ftp !== settings.ftp) say(`Op Strava staat je FTP op ${p.ftp} W, hier op ${settings.ftp} W. Overnemen kan links onderin bij Strava gekoppeld.`); }).catch(() => {}); } else openStrava(); }
   catch (e) { fail(e.message); }
   $("sLink").disabled = false;
 };
@@ -1317,7 +1353,7 @@ function render() {
   const secs = s ? Math.ceil(s.end - ride.pos) : 0, counting = ride.status === "running" && !!next && !!s && secs <= 3 && secs > 0 && s.end - s.start > 10;
   $("count").hidden = !counting; if (counting) { set("cNum", secs); set("cNext", "Daarna " + $("mNext").textContent); }
   $("mDone").style.width = ride.total ? `${clamp(ride.pos / ride.total * 100, 0, 100)}%` : "0";
-  const hz = beats && settings.hrTop && !byHeart ? 1 + [.65, .755, .835, .925].filter(q => beats / settings.hrTop > q).length : 0;
+  const hz = !beats || byHeart || !hrReady() ? 0 : 1 + (goodZones(settings.hrZones) ? settings.hrZones : [.65, .755, .835, .925].map(q => q * settings.hrTop)).filter(q => beats > q).length;
   $("mZone").hidden = !hz; if (hz) set("mZone", `Zone ${hz}`);
   drawTrace(byHeart);
   $("mTime").parentElement.hidden = ride.free; set("mTime", fmt(Math.floor(ride.time))); set("mAvg", ride.samples.length ? mean(ride.samples.map(x => x[1])) + " W" : "–");
@@ -1533,7 +1569,7 @@ $("unit").onchange = e => {
   w.unit = e.target.value;
   const all = list => list.forEach(b => { if (b.blocks) all(b.blocks); if (b.p !== undefined) b.p = conv(b.p); if (b.p2 !== undefined) b.p2 = conv(b.p2); }); all(w.blocks); changed(); renderLib();
 };
-$("ftp").oninput = e => { const v = Math.round(Number(e.target.value)), ok = v >= 50 && v <= 600; e.target.classList.toggle("bad", !ok); if (ok) { settings.ftp = v; save("settings", settings); changed(); } };
+$("ftp").oninput = e => { const v = Math.round(Number(e.target.value)), ok = v >= 50 && v <= 600; e.target.classList.toggle("bad", !ok); if (ok) { settings.ftp = v; settings.ftpFrom = undefined; save("settings", settings); changed(); } };
 $("list").onclick = e => { const b = e.target.closest("[data-id]"); if (b) { editId = b.dataset.id; chosen = undefined; renderLib(); } };
 /* Niet "Nieuwe workout" noemen: dan lijkt een bewaarde workout op de knop om er een te maken. */
 function freeName() { let n = 1; const has = x => workouts.some(w => w.name === x); while (has(n > 1 ? `Mijn workout ${n}` : "Mijn workout")) n++; return n > 1 ? `Mijn workout ${n}` : "Mijn workout"; }
@@ -1547,8 +1583,8 @@ $("btnDelete").onclick = () => {
 /* Back-up: workouts, planning, ritten en instellingen. Strava-codes gaan bewust niet mee. */
 $("btnBackup").onclick = async () => {
   const all = []; for (const m of await rides.list()) { const q = await rides.get(m.id); if (q) all.push(q); }
-  const { ftp, hrTop, sound } = settings;
-  download(`cadence-bike-backup-${dkey(new Date())}.json`, JSON.stringify({ cadenceBike: 1, settings: { ftp, hrTop, sound }, workouts, plan, rides: all }), "application/json");
+  const { ftp, hrTop, hrZones, sound } = settings;
+  download(`cadence-bike-backup-${dkey(new Date())}.json`, JSON.stringify({ cadenceBike: 1, settings: { ftp, hrTop, hrZones, sound }, workouts, plan, rides: all }), "application/json");
 };
 async function restore(d) {
   const num = v => Number.isFinite(Number(v)) ? Number(v) : 0, key = v => /^[a-z0-9]{3,40}$/i.test(v) ? v : null, n = { w: 0, p: 0, r: 0 };
@@ -1560,7 +1596,7 @@ async function restore(d) {
     const segs = (Array.isArray(x.segs) ? x.segs : []).map(s => ({ start: num(s.start), end: num(s.end), a: num(s.a), b: num(s.b), ...(s.heart ? { heart: true, hrMin: num(s.hrMin), hrMax: num(s.hrMax) } : {}) }));
     await rides.put({ id, name: String(x.name || "Rit").slice(0, 60), time: num(x.time), samples, segs, feedback: (Array.isArray(x.feedback) ? x.feedback : []).map(q => ({ seg: num(q.seg), rpe: num(q.rpe) })), rpe: num(x.rpe) || undefined, ftp: num(x.ftp) || settings.ftp, test: !!x.test, newFtp: num(x.newFtp) || undefined, wid: key(x.wid) || undefined, strava: num(x.strava) || undefined }); n.r++;
   }
-  const s = d.settings || {}; if (num(s.ftp) >= 50 && num(s.ftp) <= 600) settings.ftp = Math.round(num(s.ftp)); if (num(s.hrTop) >= 120 && num(s.hrTop) <= 230) settings.hrTop = Math.round(num(s.hrTop));
+  const s = d.settings || {}; if (num(s.ftp) >= 50 && num(s.ftp) <= 600) settings.ftp = Math.round(num(s.ftp)); if (num(s.hrTop) >= 120 && num(s.hrTop) <= 230) settings.hrTop = Math.round(num(s.hrTop)); if (goodZones(s.hrZones)) settings.hrZones = s.hrZones;
   save("workouts", workouts); savePlan(); save("settings", settings); show("home");
   const c = (k, a, b) => `${k} ${k === 1 ? a : b}`; say(`Back-up teruggezet: ${c(n.w, "workout", "workouts")}, ${c(n.p, "geplande rit", "geplande ritten")} en ${c(n.r, "gereden rit", "gereden ritten")}. Je FTP staat op ${settings.ftp} W.`);
 }
