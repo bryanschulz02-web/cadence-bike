@@ -172,8 +172,14 @@ dialog li label { display:block; color:var(--dim); font-size:15px; margin-top:10
 .offer { display:flex; align-items:center; gap:16px; background:#28292d; border-radius:16px; padding:14px 18px; margin:10px 0; } .offer div { flex:1; } .offer b { display:block; font-weight:500; } .offer span { color:var(--dim); font-size:15px; } #stravaMe { margin-bottom:18px; }
 textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--text); background:#28292d; border:0; border-radius:14px; padding:11px 15px; resize:vertical; } dialog textarea { background:#222327; }
 .checkin { display:flex; flex-wrap:wrap; gap:14px 26px; margin:10px 0 20px; } .checkin > div { flex:1; min-width:190px; } .checkin .seg { margin-top:7px; } .checkin > label { flex-basis:100%; }
+.setgrid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:22px; align-items:start; } @media (min-width:861px) { .setgrid > :first-child { grid-row:1/3; } }
+.setrow { display:flex; align-items:center; gap:18px; padding:16px 0; border-top:1px solid #42434a; } .title + .setrow { border:0; } .setrow > div { flex:1; } .setrow b { display:block; font-weight:500; } .setrow .note { display:block; margin-top:2px; } .setrow label { color:var(--dim); white-space:nowrap; } .setrow input { width:92px; text-align:right; color:var(--text); } .setrow input[type=checkbox] { width:22px; height:22px; } .setrow button.on { border-color:var(--yellow); }
+.warn { color:var(--yellow); } .guess { margin-left:9px; font-size:13px; font-weight:500; padding:3px 9px; border-radius:99px; background:#fef07b26; color:var(--yellow); }
+.ridename { display:block; width:100%; font:500 20px/1.3 var(--num); background:none; padding:4px 0; margin:2px 0 4px; border-radius:0; border-bottom:1px solid #46474e; }
+.longer { display:flex; gap:7px; } .pulse .small { align-self:flex-start; margin:8px 0 14px; }
 #stravaError { color:var(--alarm); min-height:1.4em; margin:0 0 10px; }
 @media (max-width:860px) {
+  .setgrid { grid-template-columns:minmax(0,1fr) !important; }
   body { display:block; } header { position:static; height:auto; border:0; flex-direction:row; flex-wrap:wrap; padding:16px; } .brand { display:none; } nav { flex-direction:row; margin:0; width:100%; } header > button { width:auto; flex:1; }
   main { padding:12px 16px 24px; } .tiles, .cards, .starts, .bento, .library, .libsettings { grid-template-columns:minmax(0,1fr); } #mainTile { height:270px; } #message { left:16px; right:16px; } .week { grid-template-columns:minmax(0,1fr); } .day { min-height:0; } .two { grid-column:auto; } .recs { grid-template-columns:1fr 1fr; } nav { overflow-x:auto; } #autoTypes { grid-template-columns:1fr 1fr; } .choices { grid-template-columns:1fr; gap:0; }
 }
@@ -189,12 +195,11 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
     <button id="navPlan"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5 1v2h8V1h2v2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2V1zM4 8v2h10V8zM4 12v2h6v-2z"/></svg>Planning</button>
     <button id="navHist"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 2h14a1 1 0 0 1 1 1v2H1V3a1 1 0 0 1 1-1zM1 7h16v4H1zM1 13h16v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1z"/></svg>Ritten</button>
     <button id="navProg"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M1 13l5-5 3 3 5-6h-3V3h6v6h-2V6.500l-6 7-3-3-3.500 3.500z"/></svg>Vooruitgang</button>
+    <button id="navSet"><svg viewBox="0 0 18 18" aria-hidden="true"><path fill-rule="evenodd" d="M7.700 1h2.600l.4 2.100 1.500.7L14 2.700 15.300 4l-1.100 1.800.7 1.500 2.100.4v2.600l-2.100.4-.7 1.500L15.300 14 14 15.300l-1.800-1.100-1.500.7-.4 2.100H7.700l-.4-2.100-1.500-.7L4 15.300 2.700 14l1.100-1.800-.7-1.500L1 10.300V7.700l2.100-.4.7-1.500L2.700 4 4 2.700l1.800 1.100 1.500-.7zM9 6.200a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600z"/></svg>Instellingen</button>
   </nav>
   <button id="btnSchema"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M5 0h2v5h2.500L6 8.500 2.500 5H5zM0 10h12v2H0z"/></svg>Schema importeren</button>
   <button id="btnTrainer"><span class="dot"></span><span class="txt">Trainer verbinden</span></button>
   <button id="btnHeart"><span class="dot"></span><span class="txt">Hartslag verbinden</span></button>
-  <button id="btnStrava"><span class="dot"></span><span class="txt">Strava koppelen</span></button>
-  <button id="btnDemo" class="quiet">Demo</button>
 </header>
 <div id="page">
 <div id="message" role="status" hidden><span></span><button id="btnAll" hidden>Toon alle apparaten</button><button id="btnClose" class="quiet">Sluiten</button></div>
@@ -204,6 +209,7 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
   <section id="pending" class="tile paper" hidden></section>
   <div class="tiles" id="tiles"></div>
   <section class="tile today" id="today" hidden></section>
+  <section class="tile today" id="nudge" hidden></section>
   <h2>Workouts</h2>
   <div class="starts">
     <button class="tile start yellow" id="btnMake"><span class="plus"></span><span>Nieuwe workout<small>Automatisch of zelf gebouwd</small></span></button>
@@ -254,10 +260,10 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
     </svg>
     </section>
     <div class="side">
-      <section class="tile paper" id="timeTile"><div class="title" id="lLeft">Blok nog</div><div class="value" id="mLeft">–</div><div class="label">Hierna <b id="mNext">–</b></div>
+      <section class="tile paper" id="timeTile"><div class="top"><span class="title" id="lLeft">Blok nog</span><span class="longer" id="longer" hidden><button class="small" data-more="60">+1 min</button><button class="small" data-more="300">+5 min</button></span></div><div class="value" id="mLeft">–</div><div class="label">Hierna <b id="mNext">–</b></div>
         <div id="count" hidden><b id="cNum"></b><span id="cNext"></span></div></section>
       <section class="tile total"><div class="label">Totaal nog</div><div class="value" id="mTotal">–</div><div class="progress"><i id="mDone"></i></div></section>
-      <section class="tile pulse"><div class="top"><span class="label" id="lThird">Hartslag</span><span class="zonechip" id="mZone" hidden></span></div><div class="value"><span id="mHeart">–</span></div>
+      <section class="tile pulse"><div class="top"><span class="label" id="lThird">Hartslag</span><span class="zonechip" id="mZone" hidden></span></div><div class="value"><span id="mHeart">–</span></div><button class="small" id="btnHr" hidden>Verbinden</button>
         <svg class="trace" id="spark" aria-hidden="true"><defs><linearGradient id="traceFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".34"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="fill"/><path class="line"/><circle class="wave" r="11"/><circle class="dot" r="6.5"/></svg></section>
     </div>
     <section class="tile wide" id="chartTile">
@@ -267,14 +273,38 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
   </div>
   <div class="controls">
     <button id="btnStart" class="primary">Start</button>
+    <button id="btnTry" class="quiet">Demo proberen</button>
     <button id="btnLess">−</button><button id="btnMore">+</button>
     <button id="btnSkip" class="quiet">Blok overslaan</button>
     <button id="btnStop" class="quiet">Rit stoppen</button>
     <span class="gap"></span>
-    <label class="note"><input type="checkbox" id="sound"> Piep</label>
+    <button id="btnMini" class="quiet">Klein venster</button>
     <button id="btnFull" class="quiet">Volledig scherm</button>
     <button id="btnOther" class="quiet">Andere rit</button>
   </div>
+  </div>
+</main>
+
+<main id="viewSet" hidden>
+  <h1>Instellingen</h1>
+  <div class="setgrid">
+    <section class="tile"><span class="title">Jouw waarden</span>
+      <div class="setrow"><div><b>FTP</b><span class="note" id="ftpNote"></span></div><label><input id="ftp" type="number" min="50" max="600" aria-label="FTP in watt"> W</label></div>
+      <div class="setrow"><div><b>Maximale hartslag</b><span class="note" id="maxNote"></span></div><label><input id="setMax" type="number" min="120" max="230" aria-label="Maximale hartslag"></label></div>
+      <div class="setrow"><div><b>Gewicht</b><span class="note">Alleen voor watt per kilo in je coachrapport.</span></div><label><input id="setKg" type="number" min="30" max="250" step="0.1" aria-label="Gewicht in kilo"> kg</label></div>
+      <div class="row" style="margin-top:18px"><button id="setTest">FTP-test doen</button></div>
+    </section>
+    <section class="tile"><span class="title">Je gegevens</span>
+      <div class="setrow"><div><b>Back-up</b><span class="note" id="backupNote"></span></div><button id="btnBackup">Back-up maken</button></div>
+      <div class="setrow"><div><b>Terugzetten of importeren</b><span class="note">Een back-up, een schema of workouts van je coach.</span></div><button id="setImport">Bestand kiezen</button></div>
+      <div class="setrow"><div><b>Workouts delen</b><span class="note">Een bestand met alleen je workouts.</span></div><button id="btnExport">Exporteren</button></div>
+      <input type="file" id="file" accept=".json,.zwo,.erg,.mrc" multiple hidden>
+    </section>
+    <section class="tile"><span class="title">Koppelingen en geluid</span>
+      <div class="setrow"><div><b>Strava</b><span class="note">Ritten uploaden en je FTP en hartslagzones overnemen.</span></div><button id="btnStrava"><span class="dot"></span><span class="txt">Strava koppelen</span></button></div>
+      <div class="setrow"><div><b>Geluid</b><span class="note">Een piep in de laatste drie seconden van een blok.</span></div><label><input type="checkbox" id="sound" aria-label="Geluid"></label></div>
+      <div class="setrow"><div><b>Demo</b><span class="note">Bekijk de app met een nagebootste trainer. Er wordt niets bewaard.</span></div><button id="btnDemo">Demo</button></div>
+    </section>
   </div>
 </main>
 
@@ -284,11 +314,6 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
     <p class="note" id="libIntro">Dit zijn je bewaarde trainingen. Kies er een om nu te fietsen, zet hem op een dag in je planning of pas hem aan.</p>
     <section class="tile" id="libEmpty" hidden><h2>Nog geen workouts</h2><p class="note">Een workout is een training die de weerstand van je trainer voor je regelt. Maak je eerste met Nieuwe workout, of haal een schema van je coach binnen met Schema importeren.</p></section>
     <div class="shelf" id="list"></div>
-    <section class="tile libsettings">
-      <div><label class="row">Mijn FTP <input id="ftp" type="number" min="50" max="600" style="width:86px"> watt</label><span class="note">Het vermogen dat je ongeveer een uur volhoudt. Hiermee bepaalt de app hoe zwaar je workouts zijn.</span></div>
-      <div><div class="row"><button id="btnBackup" class="small">Back-up maken</button><button id="btnExport" class="small">Workouts delen</button></div><span class="note">Een back-up bevat ook je planning, ritten en FTP.</span></div>
-      <input type="file" id="file" accept=".json,.zwo,.erg,.mrc" multiple hidden>
-    </section>
   </div>
   <div id="libEdit" hidden>
     <div class="row" style="margin-bottom:16px"><button id="btnBack">← Alle workouts</button><span class="note">Wijzigingen worden meteen bewaard.</span></div>
@@ -311,7 +336,7 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
         <p class="note">Workouts van je coach importeer je via Nieuwe workout, of met Schema importeren in de zijbalk, als .zwo (Zwift), .erg, .mrc of .json. Staat er een datum in de bestandsnaam, zoals 2027-01-04, dan komt de rit meteen in je planning. Je kunt de bestanden ook in het venster slepen.</p>
         <p class="note">Hartslagblok: de app begint op je startwattage en past het daarna rustig aan om je hartslag in de zone te houden, tot hooguit 15% boven de start.</p>
         <p class="note">Onder Coach vind je drie opties. Hartslag max: het wattage zakt vanzelf als je erboven komt. Zwaarte max: na het blok vraagt de app hoe zwaar het was en past hij de volgende blokken aan. Tekst: wat je tijdens het blok in beeld ziet.</p>
-        <p class="note">Back-up maken bewaart je workouts, planning, ritten en FTP in één bestand. Terugzetten doe je met Schema importeren. Je Strava-codes zitten er niet in.</p>
+        <p class="note">Back-up maken, bij Instellingen, bewaart je workouts, planning, ritten en FTP in één bestand. Terugzetten doe je met Schema importeren. Je Strava-codes zitten er niet in.</p>
         <p class="note">Je FTP is het vermogen dat je ongeveer een uur volhoudt. Workouts in % FTP rekenen hiermee.</p>
       </details>
     </section>
@@ -329,6 +354,7 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
   <p class="note">Het rapport blijft op je Mac tot jij het zelf verstuurt.</p>
   <div class="row"><button id="coachCopy" class="primary">Kopiëren</button><button id="coachSave">Downloaden</button><span class="gap"></span><button id="coachClose" class="quiet" autofocus>Sluiten</button></div>
 </dialog>
+<dialog id="stop" aria-labelledby="stopTitle"><h2 id="stopTitle">Rit stoppen?</h2><p class="note" id="stopWhat" style="margin:10px 0 22px"></p><div class="row"><button id="stopNo" class="primary" autofocus>Verder fietsen</button><button id="stopYes">Stoppen en bewaren</button></div></dialog>
 <dialog id="fresh" aria-labelledby="freshTitle">
   <h2 id="freshTitle">Nieuwe workout</h2>
   <div class="ways">
@@ -345,7 +371,7 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
     <div><h3>Sturen op</h3><div class="seg" id="autoBy"><button data-v="w">Vermogen</button><button data-v="hr">Hartslag</button></div></div>
     <div><h3>Zwaarte</h3><div class="seg" id="autoLevel"><button data-v="0">Licht</button><button data-v="1">Normaal</button><button data-v="2">Zwaar</button></div></div>
   </div>
-  <div id="autoHr" hidden><label class="row">Mijn maximale hartslag <input id="autoMax" type="number" min="120" max="230" style="width:92px"></label><span class="note" id="autoHrNote"></span><span class="note" id="autoZones" hidden>Je hartslagzones komen van Strava. Wijzigen kan links onderin bij Strava gekoppeld.</span></div>
+  <div id="autoHr" hidden><label class="row">Mijn maximale hartslag <input id="autoMax" type="number" min="120" max="230" style="width:92px"></label><span class="note" id="autoHrNote"></span><span class="note" id="autoZones" hidden>Je hartslagzones komen van Strava. Wijzigen kan bij Instellingen.</span></div>
   <div class="autoview"><div class="top"><span class="title" id="autoName"></span><button class="small" id="autoAgain">Andere versie</button></div><svg id="autoChart" class="chart" preserveAspectRatio="none"></svg><div id="autoWhat"></div><div class="note" id="autoWhy"></div></div>
   <div class="row"><button id="autoRide" class="primary">Nu fietsen</button><button id="autoSave">Bewaren en aanpassen</button><span class="gap"></span><button id="autoClose" class="quiet">Sluiten</button></div>
 </dialog>
@@ -739,7 +765,7 @@ function setStatus(s) {
 }
 function toggleRide() {
   if (ride.status === "running" || ride.status === "waiting") return setStatus("paused"), render();
-  if (!trainer) return say("Verbind eerst je trainer, of kies Demo om de app zonder trainer te bekijken.");
+  if (!trainer) return void connect("trainer");
   if (ride.status === "done") prepare(ride.free ? null : ride.test ? ftpTest() : workouts.find(w => w.id === load("last")) || workouts[0]);
   if (!ride.free && !ride.total) return say("Deze workout heeft nog geen blokken.");
   if (ride.status === "ready") { ride.demo = demo; $("summary").hidden = true; if (pending && !demo) { keep(toRecord(pending)); pending = null; } }
@@ -782,7 +808,7 @@ const toRecord = x => ({ id: x.samples[0][0], name: x.name, time: x.time, sample
 function store() { if (!ride.demo && active() && ride.samples.length) save("active", ride); }
 function endRide() {
   if (document.documentElement.classList.contains("full")) fullscreen();
-  store(); setStatus("done"); ride.ask = null; lock?.release().catch(() => {}); lock = null;
+  mini?.close(); store(); setStatus("done"); ride.ask = null; lock?.release().catch(() => {}); lock = null;
   if (ride.samples.length) { const r = toRecord(ride); if (!ride.demo) keep(r); showDetail(r, $("summary"), { demo: ride.demo, after: true }); show("ride"); }
   render();
 }
@@ -809,6 +835,14 @@ function skip() {
   moved(i, true); if (ride.status === "running") trainer?.setTarget(plannedTarget());
   render();
 }
+/* Verlengt het huidige blok; alles erna schuift op. Oplopen niet, want dan zou het wattage terugspringen. */
+const canExtend = () => { const s = segNow(); return active() && !ride.free && !ride.test && !!s && s.a === s.b && ride.total + 300 < 36000; };
+function extend(sec) {
+  if (!canExtend()) return; const i = segIndex();
+  ride.segs.forEach((s, n) => { if (n > i) s.start += sec; if (n >= i) s.end += sec; }); ride.segs[i].extra = (ride.segs[i].extra || 0) + sec; ride.total += sec;
+  ride.note = `Dit blok duurt nu ${sec / 60} ${sec === 60 ? "minuut" : "minuten"} langer.`; ride.noteAt = performance.now();
+  drawChart($("rideChart"), ride.segs); $("rideChart").querySelector("polyline").dataset.n = ""; render();
+}
 function adjust(dir) {
   if (ride.test) return;
   if (ride.free) ride.manual = clamp(ride.manual + dir * 10, 30, trainer?.max ?? DEFAULT_MAX);
@@ -833,7 +867,7 @@ function blockRows(r) {
     const kind = g.heart ? `hartslag ${g.hrMin}–${g.hrMax}` : g.a !== g.b ? `${g.a}→${g.b} W` : `${g.a} W`; if (!q.length) return `| ${i + 1} | ${fmt(g.end - g.start)} | ${kind} | overgeslagen | | | | | | | |`;
     const w = q.map(x => x[1]), cad = q.map(x => x[3]).filter(Boolean), near = q.filter(x => x[7] && Math.abs(x[1] - x[7]) <= x[7] * .05).length, inZone = g.heart ? `${pctOf(hr.filter(h => h >= g.hrMin && h <= g.hrMax).length, hr.length)} in hartslagzone` : pctOf(near, q.length);
     const next = r.segs[i + 1], rec = plan >= ftp * .85 && next && (next.a + next.b) / 2 <= ftp * .65 ? recovery(s, at[at.length - 1]) : null;
-    return `| ${i + 1} | ${fmt(g.end - g.start)} / ${fmt(q.length)} | ${kind} (${Math.round(plan / ftp * 100)}% FTP) | ${mean(q.map(x => x[7] ?? 0))} | ${mean(w)} | ${Math.round(normal(w))} | ${hr.length ? `${mean(hr)} / ${Math.max(...hr)}` : "–"} | ${hr.length ? `${hr[0]}→${hr[hr.length - 1]}` : "–"} | ${mean(cad) || "–"} | ${inZone} | ${[f ? `zwaarte ${f.rpe}/10` : "", rec !== null ? `−${rec} slagen na 1 min` : ""].filter(Boolean).join(", ")} |`;
+    return `| ${i + 1} | ${fmt(g.end - g.start)} / ${fmt(q.length)} | ${kind} (${Math.round(plan / ftp * 100)}% FTP) | ${mean(q.map(x => x[7] ?? 0))} | ${mean(w)} | ${Math.round(normal(w))} | ${hr.length ? `${mean(hr)} / ${Math.max(...hr)}` : "–"} | ${hr.length ? `${hr[0]}→${hr[hr.length - 1]}` : "–"} | ${mean(cad) || "–"} | ${inZone} | ${[g.extra ? `tijdens de rit ${fmt(g.extra)} verlengd` : "", f ? `zwaarte ${f.rpe}/10` : "", rec !== null ? `−${rec} slagen na 1 min` : ""].filter(Boolean).join(", ")} |`;
   });
 }
 function coachRide(r, { all = [], step = 10, level = "#" } = {}) {
@@ -864,7 +898,7 @@ function coachRide(r, { all = [], step = 10, level = "#" } = {}) {
 const isoDay = t => dkey(t), rowOf = m => `| ${isoDay(m.id)} | ${fmt(m.time)} | ${m.avg} | ${m.hr || "–"}${m.top ? ` / ${m.top}` : ""} | ${m.load ?? "–"} | ${m.rpe || "–"} |`;
 /* Wie, waarmee en in welke vorm: hoort bij elk rapport. */
 function coachContext(all, now = new Date()) {
-  const f = form(all, now), lim = hrLimits(), c = settings.coach || {}, out = [], from = { test: "eigen test in de app", strava: "overgenomen van Strava" }[settings.ftpFrom] || "zelf ingevuld of standaardwaarde, niet bevestigd met een test", today = dkey(now);
+  const f = form(all, now), lim = hrLimits(), c = settings.coach || {}, out = [], from = { test: "eigen test in de app", strava: "overgenomen van Strava", self: "zelf ingevuld, niet bevestigd met een test in de app" }[settings.ftpFrom] || "standaardwaarde, niet bevestigd met een test", today = dkey(now);
   out.push("## Sporter en instellingen", "", `- Gewicht: ${c.kg ? c.kg + " kg" : "niet ingevuld"}`, `- Doel en achtergrond: ${c.about ? c.about.replace(/\s+/g, " ").trim() : "niet ingevuld"}`, `- FTP nu: ${settings.ftp} W${c.kg ? ` (${one(settings.ftp / c.kg)} W/kg)` : ""}, ${from}`, `- Maximale hartslag: ${settings.hrTop || "niet ingevuld"}`, `- Hartslagzones: ${lim ? `Z1 tot ${lim[0]}, Z2 ${lim[0] + 1}–${lim[1]}, Z3 ${lim[1] + 1}–${lim[2]}, Z4 ${lim[2] + 1}–${lim[3]}, Z5 vanaf ${lim[3] + 1} (${goodZones(settings.hrZones) ? "van Strava" : "berekend uit maximum"})` : "niet ingesteld"}`, `- Vermogenszones: Z1 tot 55%, Z2 tot 75%, Z3 tot 90%, Z4 tot 105%, Z5 tot 120%, Z6 daarboven (% van FTP)`);
   out.push("", "## Vorm en belasting", "", `- Conditie (gemiddelde dagbelasting, ± 6 weken): ${one(f.fit)}`, `- Vermoeidheid (± 1 week): ${one(f.tired)}`, `- Verschil: ${one(f.fit - f.tired)}${f.days < 21 ? ` (pas ${f.days} dagen gegevens, dus nog onbetrouwbaar)` : ""}`, "", "| Week vanaf | Ritten | Tijd | Belasting |", "|---|---|---|---|");
   for (let i = 0; i < 12; i++) { const a = plusDays(monday(now), -7 * i), b = plusDays(a, 7), q = all.filter(m => m.id >= a && m.id < b); out.push(`| ${isoDay(a)}${i ? "" : " (loopt nog)"} | ${q.length} | ${fmt(q.reduce((x, m) => x + m.time, 0))} | ${q.reduce((x, m) => x + (m.load || 0), 0)} |`); }
@@ -906,7 +940,7 @@ function plots(r) {
 const when = t => new Date(t).toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" });
 async function showDetail(r, box, { demo: isDemo, after, before }) {
   const hr = r.samples.map(s => s[2]).filter(Boolean), watts = r.samples.map(s => s[1]), stat = (l, v) => `<div>${l}<b>${v}</b></div>`;
-  box.innerHTML = `<h2>${after ? "Klaar: " : ""}${esc(r.name)}</h2>${after ? "" : `<div class="note">${new Date(r.samples[0][0]).toLocaleString("nl-NL", { dateStyle: "full", timeStyle: "short" })}</div>`}
+  box.innerHTML = `${isDemo ? `<h2>Klaar: ${esc(r.name)}</h2>` : `<div class="label">${after ? "Klaar! Je kunt je rit een naam geven" : "Naam van je rit"}</div><input class="ridename" maxlength="60" aria-label="Naam van je rit" value="${esc(r.name)}">`}${after ? "" : `<div class="note">${new Date(r.samples[0][0]).toLocaleString("nl-NL", { dateStyle: "full", timeStyle: "short" })}</div>`}
     ${r.test ? `<div class="result"></div>` : ""}<div class="stats">${stat("Tijd", fmt(r.time))}${stat("Gemiddeld", mean(watts) + " W")}${hr.length ? stat("Hartslag", mean(hr)) + stat("Hoogste", Math.max(...hr)) : ""}${stat("Arbeid", Math.round(watts.reduce((a, b) => a + b, 0) / 1000) + " kJ")}</div>
     ${before ? `<p class="note">Vorige keer, ${when(before.id)}: ${before.avg} W${before.hr ? ` bij hartslag ${before.hr}` : ""}.</p>` : ""}<div class="plots"></div>
     <div class="label">Hoe zwaar was de hele rit?</div><div class="rpe">${scale()}</div>
@@ -921,13 +955,14 @@ async function showDetail(r, box, { demo: isDemo, after, before }) {
     if (!r.newFtp) q.textContent = "Te kort voor een uitslag. Fiets na het losrijden minstens één minuut door.";
     else {
       q.textContent = `Je FTP is ongeveer ${r.newFtp} W. Ingesteld staat nu ${settings.ftp} W. `;
-      if (!isDemo && r.newFtp !== settings.ftp) { const b = document.createElement("button"); b.className = "primary"; b.textContent = `${r.newFtp} W gebruiken`; b.onclick = () => { settings.ftp = clamp(r.newFtp, 50, 600); settings.ftpFrom = "test"; save("settings", settings); q.textContent = `Je FTP staat nu op ${settings.ftp} W. Workouts in % FTP rekenen hiermee.`; }; q.append(document.createElement("br"), b); }
+      if (!isDemo && r.newFtp !== settings.ftp) { const b = document.createElement("button"); b.className = "primary"; b.textContent = `${r.newFtp} W gebruiken`; b.onclick = () => { settings.ftp = clamp(r.newFtp, 50, 600); settings.ftpFrom = "test"; settings.ftpAt = Date.now(); save("settings", settings); q.textContent = `Je FTP staat nu op ${settings.ftp} W. Workouts in % FTP rekenen hiermee.`; }; q.append(document.createElement("br"), b); }
     }
   }
   const mark = () => box.querySelectorAll("[data-rpe]").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.rpe) === r.rpe)); mark();
   box.querySelector(".rpe").onclick = e => { const b = e.target.closest("[data-rpe]"); if (!b) return; r.rpe = Number(b.dataset.rpe); mark(); if (!isDemo) keep(r); };
   const feel = () => box.querySelectorAll("[data-feel]").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.n) === r.feel?.[g.dataset.feel]))); feel();
   box.querySelector(".checkin").onclick = e => { const b = e.target.closest("[data-n]"); if (!b) return; const k = b.parentElement.dataset.feel, n = Number(b.dataset.n); r.feel = { ...r.feel, [k]: r.feel?.[k] === n ? undefined : n }; feel(); if (!isDemo) keep(r); };
+  const nm = box.querySelector(".ridename"); if (nm) nm.onchange = async () => { const v = nm.value.trim(); if (!v || v === r.name) { nm.value = r.name; return; } r.name = v; await keep(r); if (!after) renderHist(); };
   let typing; const text = box.querySelector("textarea"), saveText = () => { clearTimeout(typing); if ((r.notes || "") === text.value) return; r.notes = text.value; if (!isDemo) keep(r); }; text.oninput = () => { clearTimeout(typing); typing = setTimeout(saveText, 600); }; text.onblur = saveText;
   const row = document.createElement("div"); row.className = "row";
   const btn = (text, fn, cls) => { const b = document.createElement("button"); b.textContent = text; b.className = cls || ""; b.onclick = () => fn(b); row.append(b); };
@@ -1147,9 +1182,12 @@ function startWorkout(w) { $("summary").hidden = true; prepare(w); show("ride");
 function renderToday(all) {
   const box = $("today"), key = dkey(new Date()), done = new Set(all.filter(m => dkey(m.id) === key).map(m => m.wid));
   const item = plan.find(p => p.date === key && !done.has(p.wid)), w = item && workouts.find(x => x.id === item.wid);
-  box.hidden = !w || active(); if (!w) return;
-  box.innerHTML = `<div><span class="title">Vandaag gepland: ${esc(w.name)}</span><span class="note">${fmt(length(segments(w)))}</span></div><button class="primary" id="btnToday">Klaarzetten</button>`;
-  $("btnToday").onclick = () => startWorkout(w);
+  /* Niets vandaag? Dan de eerstvolgende geplande rit. */
+  const next = !w && plan.filter(p => p.date > key && workouts.some(x => x.id === p.wid)).sort((a, b) => a.date < b.date ? -1 : 1)[0], v = w || next && workouts.find(x => x.id === next.wid);
+  box.hidden = !v || active(); if (!v) return;
+  const days = next && Math.round((new Date(next.date + "T12:00") - new Date(key + "T12:00")) / DAY);
+  box.innerHTML = `<div><span class="title">${w ? "Vandaag gepland" : "Volgende rit"}: ${esc(v.name)}</span><span class="note">${w ? "" : `${longDay(next.date)}, ${days === 1 ? "morgen" : `over ${days} dagen`}. `}${fmt(length(segments(v)))}</span></div>${w ? "" : '<button class="quiet" id="btnWeek">Planning</button>'}<button class="${w ? "primary" : ""}" id="btnToday">${w ? "Klaarzetten" : "Nu al fietsen"}</button>`;
+  $("btnToday").onclick = () => startWorkout(v); if ($("btnWeek")) $("btnWeek").onclick = () => { planWeek = monday(new Date(next.date + "T12:00")); show("plan"); };
 }
 async function renderProg() {
   const all = await rides.list(), f = form(all), now = new Date(), fresh = f.fit - f.tired, week0 = monday(now);
@@ -1167,6 +1205,26 @@ async function renderProg() {
 
 $("tilesProg").onclick = e => { const b = e.target.closest("#progZones [data-v]"); if (b) { settings.progHr = b.dataset.v ? true : undefined; save("settings", settings); renderProg(); } };
 $("tilesProg").onchange = e => { if (e.target.id !== "progMax") return; const v = Math.round(Number(e.target.value)); if (v >= 120 && v <= 230) { settings.hrTop = v; save("settings", settings); renderProg(); } else e.target.classList.add("bad"); };
+
+/* ---------- instellingen ---------- */
+const guessed = () => !settings.ftpFrom, onDay = x => x ? new Date(x).toLocaleDateString("nl-NL", { day: "numeric", month: "long" }) : "";
+function ftpText() { $("ftpNote").textContent = { test: `Uit je eigen test${settings.ftpAt ? " van " + onDay(settings.ftpAt) : ""}.`, strava: "Overgenomen van Strava.", self: "Zelf ingevuld." }[settings.ftpFrom] || "Dit is nog een schatting. Al je workouts in % FTP rekenen hiermee, dus doe een keer de test."; $("ftpNote").classList.toggle("warn", guessed()); }
+async function renderSet() {
+  $("ftp").value = settings.ftp; ftpText(); $("setMax").value = settings.hrTop || ""; $("setKg").value = settings.coach?.kg || ""; $("setTest").disabled = active();
+  $("maxNote").textContent = goodZones(settings.hrZones) ? "Je hartslagzones komen nu van Strava." : "Hiermee berekent de app je hartslagzones.";
+  const n = await unsaved(); $("backupNote").textContent = `${settings.backupAt ? `Laatste op ${onDay(settings.backupAt)}` : "Nog geen back-up gemaakt"}${n ? `, ${n} ${n === 1 ? "rit staat" : "ritten staan"} er nog niet in` : ""}. Bevat je workouts, planning, ritten en waarden.`;
+}
+$("setMax").onchange = e => { const v = Math.round(Number(e.target.value)), ok = !e.target.value || v >= 120 && v <= 230; e.target.classList.toggle("bad", !ok); if (ok) { settings.hrTop = v || undefined; save("settings", settings); } };
+$("setKg").onchange = e => { const v = Number(e.target.value), ok = !e.target.value || v >= 30 && v <= 250; e.target.classList.toggle("bad", !ok); if (ok) { settings.coach = { ...settings.coach, kg: v ? Math.round(v * 10) / 10 : undefined }; save("settings", settings); } };
+$("setTest").onclick = () => startWorkout(ftpTest()); $("setImport").onclick = () => $("file").click();
+/* Ritten van na de laatste back-up. */
+const unsaved = async () => (await rides.list()).filter(m => m.id > (settings.backupAt || 0)).length;
+async function renderNudge() {
+  const n = await unsaved(), box = $("nudge"); box.hidden = n < 5 || active() || (settings.backupLater || 0) > Date.now(); if (box.hidden) return;
+  box.innerHTML = `<div><span class="title">${n} ritten zonder back-up</span><span class="note">Je ritten staan alleen in deze browser. Een back-up is één klik.</span></div><button class="quiet" id="nudgeLater">Later</button><button id="nudgeDo">Back-up maken</button>`;
+  $("nudgeLater").onclick = () => { settings.backupLater = Date.now() + 7 * DAY; save("settings", settings); box.hidden = true; };
+  $("nudgeDo").onclick = async () => { await backup(); box.hidden = true; };
+}
 
 /* ---- venster voor het rapport ---- */
 let coachPick = 28, coachRideNow = null;
@@ -1294,7 +1352,7 @@ async function stravaProfile() {
   const same = p.zones && settings.hrZones?.join() === p.zones.join(), item = (title, text, id, label) => `<div class="offer"><div><b>${title}</b><span>${text}</span></div>${id ? `<button class="small" id="${id}">${label}</button>` : ""}</div>`;
   box.innerHTML = item("FTP", !p.ftp ? "Op Strava staat geen FTP." : p.ftp === settings.ftp ? `${p.ftp} W, gelijk aan hier.` : `Strava: ${p.ftp} W. Hier: ${settings.ftp} W${settings.ftpFrom === "test" ? ", uit je eigen test. Die past het best bij je trainer." : "."}`, p.ftp && p.ftp !== settings.ftp && "sFtp", "Overnemen")
     + item("Hartslagzones", !p.zones ? "Op Strava staan geen bruikbare hartslagzones." : `Zone 2 is ${p.zones[0] + 1}–${p.zones[1]}, zone 4 is ${p.zones[2] + 1}–${p.zones[3]}. ${p.own ? "Zelf ingesteld op Strava." : "Standaard berekend door Strava."}${same ? " Je gebruikt deze." : ""}`, p.zones && "sZones", same ? "Niet meer gebruiken" : "Overnemen");
-  if ($("sFtp")) $("sFtp").onclick = () => { settings.ftp = p.ftp; settings.ftpFrom = "strava"; save("settings", settings); refresh(); };
+  if ($("sFtp")) $("sFtp").onclick = () => { settings.ftp = p.ftp; settings.ftpFrom = "strava"; settings.ftpAt = Date.now(); save("settings", settings); refresh(); };
   if ($("sZones")) $("sZones").onclick = () => { settings.hrZones = same ? undefined : p.zones; save("settings", settings); refresh(); };
 }
 function stravaPill() { pill("btnStrava", strava.linked ? "on" : "off", "Strava gekoppeld", "Strava koppelen"); }
@@ -1324,7 +1382,7 @@ $("sLink").onclick = async () => {
   if (!q.get("code") || q.get("state") !== strava.data?.state) return fail("Dit adres hoort niet bij deze koppeling. Klik opnieuw op Toestemming geven en plak het nieuwe adres.");
   if (!(q.get("scope") || "").includes("activity:write")) return fail("De app mag nog geen ritten uploaden. Geef opnieuw toestemming en laat het vinkje bij uploaden aanstaan.");
   $("sLink").disabled = true; fail("");
-  try { save("strava", { ...c, state: strava.data.state, profile: (q.get("scope") || "").includes("profile:read_all") }); await strava.token({ grant_type: "authorization_code", code: q.get("code") }); stravaPill(); const next = afterLink; if (next) { $("strava").close(); next(); strava.me().then(p => { if (p?.ftp && p.ftp !== settings.ftp) say(`Op Strava staat je FTP op ${p.ftp} W, hier op ${settings.ftp} W. Overnemen kan links onderin bij Strava gekoppeld.`); }).catch(() => {}); } else openStrava(); }
+  try { save("strava", { ...c, state: strava.data.state, profile: (q.get("scope") || "").includes("profile:read_all") }); await strava.token({ grant_type: "authorization_code", code: q.get("code") }); stravaPill(); const next = afterLink; if (next) { $("strava").close(); next(); strava.me().then(p => { if (p?.ftp && p.ftp !== settings.ftp) say(`Op Strava staat je FTP op ${p.ftp} W, hier op ${settings.ftp} W. Overnemen kan bij Instellingen.`); }).catch(() => {}); } else openStrava(); }
   catch (e) { fail(e.message); }
   $("sLink").disabled = false;
 };
@@ -1372,10 +1430,10 @@ async function renderHome() {
   const chip = n => { const x = new Date(last.id); x.setDate(x.getDate() + n); return `<span class="${n ? "" : "now"}">${x.toLocaleDateString("nl-NL", { weekday: "short" })}<b>${x.getDate()}</b></span>`; };
   $("tiles").innerHTML = `<section class="tile yellow"><div class="top"><span class="title">Deze week</span></div><svg class="weekring" viewBox="0 0 120 120" role="img" aria-label="Op ${rode.size} van de 7 dagen gefietst">${ring}<text x="60" y="68">${fmt(sum)}</text></svg>
       <div class="legend"><span>Ritten</span><b>${mine.length}</b></div><div class="legend"><span>Gemiddeld vermogen</span><b>${mine.length ? Math.round(mine.reduce((a, m) => a + m.avg * m.time, 0) / sum) + " W" : "–"}</b></div></section>
-    <section class="tile"><div class="top"><span class="title">Je FTP</span><button class="small" data-pick="ftp">Test doen</button></div><div class="split" style="margin-top:8px"><div class="value">${settings.ftp} W</div><div><b>Zone 2</b>${Math.floor(settings.ftp * .55) + 1}–${Math.floor(settings.ftp * .75)} W</div></div>
+    <section class="tile"><div class="top"><span class="title">Je FTP${guessed() ? '<span class="guess">schatting</span>' : ""}</span><button class="small" data-pick="ftp">Test doen</button></div><div class="split" style="margin-top:8px"><div class="value">${settings.ftp} W</div><div><b>Zone 2</b>${Math.floor(settings.ftp * .55) + 1}–${Math.floor(settings.ftp * .75)} W</div></div>
       <div class="zones" role="img" aria-label="Je vermogenszones; je FTP ligt in zone 4">${[.55, .75, .9, 1.05, 1.2, 1.4].map((q, n) => `<div class="${n === 3 ? "now" : ""}" title="Zone ${n + 1}: ${n === 5 ? "boven " + Math.floor(settings.ftp * 1.2) : "tot " + Math.floor(settings.ftp * q)} W"><i style="height:${Math.round(q / 1.4 * 68)}px"></i>Z${n + 1}</div>`).join("")}</div></section>
     <section class="tile paper"><div class="top"><span class="title">Laatste rit</span>${last ? '<button class="round" id="btnLast" aria-label="Laatste rit bekijken">↗</button>' : ""}</div>${last ? `<div class="days">${chip(-1)}${chip(0)}${chip(1)}</div><div class="split"><div class="value">${last.avg} W</div><div>${before ? `<b>${last.avg === before.avg ? "Gelijk" : (last.avg > before.avg ? "+" : "−") + Math.abs(last.avg - before.avg) + " W"}</b>sinds vorige keer` : `<b>${esc(last.name)}</b>${fmt(last.time)}`}</div></div>` : '<p class="label" style="margin:auto 0">Na je eerste rit zie je hier hoe het ging.</p>'}</section>`;
-  renderToday(all);
+  renderToday(all); renderNudge();
   if (last) $("btnLast").onclick = () => { histId = last.id; show("hist"); };
 }
 function tcx(r) {
@@ -1401,6 +1459,24 @@ function beep(freq) {
 async function keepAwake() { try { if (!lock || lock.released) lock = await navigator.wakeLock.request("screen"); } catch {} }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && active()) keepAwake(); });
 
+/* ---------- klein venster ----------
+   Blijft boven andere vensters staan, bijvoorbeeld bij een serie. Alleen in Chrome en vergelijkbare browsers. */
+let mini = null;
+async function openMini() {
+  if (mini) return mini.close();
+  try { mini = await documentPictureInPicture.requestWindow({ width: 380, height: 176 }); } catch { return say("Het kleine venster lukt niet in deze browser."); }
+  const d = mini.document; d.title = "Cadence Bike";
+  d.head.innerHTML = `<style>*{box-sizing:border-box}body{margin:0;height:100vh;padding:12px 16px;background:#2d2e33;color:#f4f4f2;font:400 14px "Avenir Next",system-ui,sans-serif;display:grid;grid-template-columns:1.25fr 1fr auto;grid-template-rows:1fr auto;gap:4px 14px;align-items:center;transition:background .4s;overflow:hidden}
+    body.on{background:#fef07b;color:#212226}b{display:block;font-weight:400;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1}#w{font-size:min(23vw,56vh)}.s{font-size:min(10.500vw,25vh)}span{opacity:.75}#n{grid-column:1/3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    button{grid-row:1/3;grid-column:3;width:min(15vw,54px);aspect-ratio:1;border-radius:50%;border:0;background:#212226;color:#fff;font-size:17px;cursor:pointer}#h.z1{color:#b9bac1}#h.z2{color:#a6cdf7}#h.z3{color:#a5dfae}#h.z4{color:#ffc08a}#h.z5{color:#ff9a8b}body.on #h{color:inherit}</style>`;
+  d.body.innerHTML = '<div><b id="w">–</b><span id="g"></span></div><div><b class="s" id="t">–</b><b class="s" id="h" style="margin-top:8px">–</b></div><button id="p"></button><div id="n"></div>';
+  d.getElementById("p").onclick = toggleRide; mini.addEventListener("pagehide", () => { mini = null; render(); }); render();
+}
+function drawMini(x) {
+  const d = mini.document, put = (id, v) => { const e = d.getElementById(id); if (e && e.textContent !== v) e.textContent = v; };
+  put("w", x.watt); put("g", x.goal); put("t", x.time); put("h", x.heart); put("n", x.line); put("p", ["running", "waiting"].includes(ride.status) ? "❚❚" : "▶"); d.getElementById("p").ariaLabel = ["running", "waiting"].includes(ride.status) ? "Pauze" : "Verder";
+  d.getElementById("h").className = "s" + (x.zone ? " z" + x.zone : ""); d.body.classList.toggle("on", x.on);
+}
 /* ---------- ritscherm ---------- */
 /* Lijn in het hartslagvak: de laatste 4 minuten, ook vóór de start en tijdens pauze. In hartslagblokken toont hij je vermogen. */
 /* Hartslagzone 1 tot en met 5, of 0 als er geen zones bekend zijn. */
@@ -1485,6 +1561,11 @@ function render() {
   set("btnLess", ride.free ? "−10 W" : "−5%"); set("btnMore", ride.free ? "+10 W" : "+5%");
   const maxed = ride.test && ride.pos >= TEST_MIN;
   $("btnSkip").hidden = ride.free || !active() || ride.test && ride.pos >= TEST_WARM; $("btnStop").hidden = !active(); $("btnOther").hidden = active();
+  if (!trainer && !["running", "waiting"].includes(ride.status)) set("btnStart", "Trainer verbinden");
+  $("longer").hidden = !canExtend();
+  $("btnMini").hidden = !("documentPictureInPicture" in window); set("btnMini", mini ? "Klein venster dicht" : "Klein venster");
+  if (mini) drawMini({ watt: String(pw ?? "–"), goal: done ? "klaar" : byHeart ? `W, zone ${s.hrMin}–${s.hrMax}` : `van ${plannedTarget()} W`, time: $("mLeft").textContent, heart: beats ? `♥ ${beats}` : "♥ –", zone: steadyZone(beats), on: tile.classList.contains("yellow"), line: ride.status === "paused" ? "Gepauzeerd" : ride.status === "waiting" ? $("rideState").textContent : ride.free ? "Vrij fietsen" : counting ? `Over ${secs}: ${$("mNext").textContent}` : `Hierna ${$("mNext").textContent}` });
+  $("btnTry").hidden = !!trainer || active(); $("btnHr").hidden = byHeart || !!heart || demo || !!beats;
   $("btnLess").hidden = $("btnMore").hidden = !!ride.test; set("btnStop", maxed ? "Ik kan niet meer" : "Rit stoppen"); $("btnStop").className = maxed ? "primary" : "quiet"; $("btnStart").className = maxed ? "" : "primary";
   $("btnRide").disabled = active(); $("btnDemo").disabled = active() && !demo;
   if (!ride.free && ride.total) {
@@ -1527,10 +1608,10 @@ const current = () => workouts.find(w => w.id === editId) || workouts[0];
 function show(view, list) {
   if (view === "lib") libList = !!list;
   if (view !== "ride" && document.documentElement.classList.contains("full")) fullscreen();
-  const pages = { home: ["viewHome", "navRide"], ride: ["viewRide", "navRide"], lib: ["viewLib", "navLib"], plan: ["viewPlan", "navPlan"], hist: ["viewHist", "navHist"], prog: ["viewProg", "navProg"] };
+  const pages = { home: ["viewHome", "navRide"], ride: ["viewRide", "navRide"], lib: ["viewLib", "navLib"], plan: ["viewPlan", "navPlan"], hist: ["viewHist", "navHist"], prog: ["viewProg", "navProg"], set: ["viewSet", "navSet"] };
   for (const [page, nav] of Object.values(pages)) { $(page).hidden = true; $(nav).removeAttribute("aria-current"); }
   $(pages[view][0]).hidden = false; $(pages[view][1]).setAttribute("aria-current", "page");
-  if (view === "plan") renderPlan(); if (view === "prog") renderProg();
+  if (view === "plan") renderPlan(); if (view === "prog") renderProg(); if (view === "set") renderSet();
   if (view === "ride") drawChart($("rideChart"), ride.segs), $("rideChart").querySelector("polyline").dataset.n = "", render();
   if (view === "lib") renderLib(); if (view === "hist") renderHist(); if (view === "home") renderHome();
   scrollTo(0, 0);
@@ -1576,10 +1657,10 @@ function renderCards() {
   $("bcards").innerHTML = w.blocks.map((b, n) => { const [big, sub] = face(b); return `<button class="bcard" data-open="${n}" aria-pressed="${n === chosen}">${names[b.type]}<b>${big}</b>${sub}</button>`; }).join("");
 }
 function renderLib() {
-  $("ftp").value = settings.ftp; const over = libList || !current();
+  const over = libList || !current();
   $("libEmpty").hidden = $("libIntro").hidden = false; $("libEmpty").hidden = !!current(); $("libIntro").hidden = !current(); $("libHome").hidden = !over; $("libEdit").hidden = over; if (over) return renderList();
   const w = current(), u = w.unit === "ftp" ? "%" : "W";
-  $("name").value = w.name; $("unit").value = w.unit; $("ftp").value = settings.ftp;
+  $("name").value = w.name; $("unit").value = w.unit;
   const field = (i, k, label, v, time) => `<div class="field"><span>${label}</span><div><button data-step="-1" data-i="${i}" data-k="${k}" aria-label="${label} lager">−</button><input data-i="${i}" data-k="${k}" ${time ? "data-time" : 'inputmode="numeric"'} placeholder="uit" aria-label="${label}" value="${time ? fmt(v) : v ?? ""}"><button data-step="1" data-i="${i}" data-k="${k}" aria-label="${label} hoger">+</button></div></div>`;
   const panel = (list, n, path, depth) => {
     const b = list[n], i = path + n, F = (...a) => field(i, ...a), watt = l => `${l} (${u})`;
@@ -1703,7 +1784,7 @@ $("unit").onchange = e => {
   w.unit = e.target.value;
   const all = list => list.forEach(b => { if (b.blocks) all(b.blocks); if (b.p !== undefined) b.p = conv(b.p); if (b.p2 !== undefined) b.p2 = conv(b.p2); }); all(w.blocks); changed(); renderLib();
 };
-$("ftp").oninput = e => { const v = Math.round(Number(e.target.value)), ok = v >= 50 && v <= 600; e.target.classList.toggle("bad", !ok); if (ok) { settings.ftp = v; settings.ftpFrom = undefined; save("settings", settings); changed(); } };
+$("ftp").oninput = e => { const v = Math.round(Number(e.target.value)), ok = v >= 50 && v <= 600; e.target.classList.toggle("bad", !ok); if (ok) { settings.ftp = v; settings.ftpFrom = "self"; settings.ftpAt = Date.now(); save("settings", settings); changed(); ftpText(); } };
 $("list").onclick = e => {
   const b = e.target.closest("button"); if (!b) return; const find = id => workouts.find(w => w.id === id), { rideW, planW, editW } = b.dataset;
   if (rideW) return startWorkout(find(rideW));
@@ -1721,11 +1802,13 @@ $("btnDelete").onclick = () => {
   chosen = undefined; libList = true; editId = workouts[0]?.id; save("workouts", workouts); if (ride.status === "ready" && load("last") === gone.id) prepare(workouts[0]); renderLib();
 };
 /* Back-up: workouts, planning, ritten en instellingen. Strava-codes gaan bewust niet mee. */
-$("btnBackup").onclick = async () => {
+$("btnBackup").onclick = async () => { await backup(); renderSet(); };
+async function backup() {
   const all = []; for (const m of await rides.list()) { const q = await rides.get(m.id); if (q) all.push(q); }
-  const { ftp, hrTop, hrZones, sound, coach } = settings;
-  download(`cadence-bike-backup-${dkey(new Date())}.json`, JSON.stringify({ cadenceBike: 1, settings: { ftp, hrTop, hrZones, sound, coach }, workouts, plan, rides: all }), "application/json");
-};
+  const { ftp, ftpFrom, ftpAt, hrTop, hrZones, sound, coach } = settings;
+  download(`cadence-bike-backup-${dkey(new Date())}.json`, JSON.stringify({ cadenceBike: 1, settings: { ftp, ftpFrom, ftpAt, hrTop, hrZones, sound, coach }, workouts, plan, rides: all }), "application/json");
+  settings.backupAt = Date.now(); settings.backupLater = undefined; save("settings", settings);
+}
 async function restore(d) {
   const num = v => Number.isFinite(Number(v)) ? Number(v) : 0, key = v => /^[a-z0-9]{3,40}$/i.test(v) ? v : null, n = { w: 0, p: 0, r: 0 };
   for (const x of d.workouts || []) { const w = cleanWorkout(x), id = key(x?.id); if (!w || !id || workouts.some(y => y.id === id)) continue; w.id = id; workouts.push(w); n.w++; }
@@ -1736,7 +1819,7 @@ async function restore(d) {
     const segs = (Array.isArray(x.segs) ? x.segs : []).map(s => ({ start: num(s.start), end: num(s.end), a: num(s.a), b: num(s.b), ...(s.heart ? { heart: true, hrMin: num(s.hrMin), hrMax: num(s.hrMax) } : {}) }));
     await rides.put({ id, name: String(x.name || "Rit").slice(0, 60), time: num(x.time), samples, segs, feedback: (Array.isArray(x.feedback) ? x.feedback : []).map(q => ({ seg: num(q.seg), rpe: num(q.rpe) })), rpe: num(x.rpe) || undefined, notes: String(x.notes || "").slice(0, 1000), feel: Object.fromEntries(FEEL.map(([k]) => [k, clamp(num(x.feel?.[k]), 0, 5) || undefined])), ftp: num(x.ftp) || settings.ftp, test: !!x.test, newFtp: num(x.newFtp) || undefined, wid: key(x.wid) || undefined, strava: num(x.strava) || undefined }); n.r++;
   }
-  const s = d.settings || {}; if (num(s.ftp) >= 50 && num(s.ftp) <= 600) settings.ftp = Math.round(num(s.ftp)); if (num(s.hrTop) >= 120 && num(s.hrTop) <= 230) settings.hrTop = Math.round(num(s.hrTop)); if (goodZones(s.hrZones)) settings.hrZones = s.hrZones; if (s.coach && !settings.coach) settings.coach = { kg: num(s.coach.kg) >= 30 && num(s.coach.kg) <= 250 ? num(s.coach.kg) : undefined, about: String(s.coach.about || "").slice(0, 2000) };
+  const s = d.settings || {}; if (num(s.ftp) >= 50 && num(s.ftp) <= 600) { settings.ftp = Math.round(num(s.ftp)); settings.ftpFrom = ['test', 'strava', 'self'].includes(s.ftpFrom) ? s.ftpFrom : settings.ftpFrom; settings.ftpAt = num(s.ftpAt) || undefined; } if (num(s.hrTop) >= 120 && num(s.hrTop) <= 230) settings.hrTop = Math.round(num(s.hrTop)); if (goodZones(s.hrZones)) settings.hrZones = s.hrZones; if (s.coach && !settings.coach) settings.coach = { kg: num(s.coach.kg) >= 30 && num(s.coach.kg) <= 250 ? num(s.coach.kg) : undefined, about: String(s.coach.about || "").slice(0, 2000) };
   save("workouts", workouts); savePlan(); save("settings", settings); show("home");
   const c = (k, a, b) => `${k} ${k === 1 ? a : b}`; say(`Back-up teruggezet: ${c(n.w, "workout", "workouts")}, ${c(n.p, "geplande rit", "geplande ritten")} en ${c(n.r, "gereden rit", "gereden ritten")}. Je FTP staat op ${settings.ftp} W.`);
 }
@@ -1747,7 +1830,7 @@ $("file").onchange = async e => { await importFiles([...e.target.files]); e.targ
 document.ondragover = e => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); };
 document.ondrop = e => { if (e.dataTransfer?.files.length) { e.preventDefault(); if (!active()) importFiles([...e.dataTransfer.files]); } };
 $("btnRide").onclick = () => { $("summary").hidden = true; prepare(current()); show("ride"); };
-$("navRide").onclick = $("navBrand").onclick = () => show(active() ? "ride" : "home"); $("navLib").onclick = () => show("lib", true); $("navHist").onclick = () => show("hist"); $("navPlan").onclick = () => show("plan"); $("navProg").onclick = () => show("prog");
+$("navRide").onclick = $("navBrand").onclick = () => show(active() ? "ride" : "home"); $("navLib").onclick = () => show("lib", true); $("navHist").onclick = () => show("hist"); $("navPlan").onclick = () => show("plan"); $("navProg").onclick = () => show("prog"); $("navSet").onclick = () => show("set");
 window.onresize = () => { if (!$("viewRide").hidden) show("ride"); };
 $("btnOther").onclick = () => show("home");
 $("viewHome").onclick = e => {
@@ -1761,19 +1844,30 @@ const fullscreen = () => {
   if (document.documentElement.classList.contains("full")) { big(false); if (document.fullscreenElement) document.exitFullscreen(); }
   else { big(true); document.documentElement.requestFullscreen?.().catch(() => {}); }
 };
-$("btnFull").onclick = fullscreen; document.onfullscreenchange = () => big(!!document.fullscreenElement);
+$("btnMini").onclick = openMini; $("btnFull").onclick = fullscreen; document.onfullscreenchange = () => big(!!document.fullscreenElement);
 $("btnTrainer").onclick = () => demo ? stopDemo() : trainer ? (!active() || confirm("Trainer loskoppelen tijdens je rit?")) && trainer.close() : connect("trainer");
+$("longer").onclick = e => { const b = e.target.closest("[data-more]"); if (b) extend(Number(b.dataset.more)); };
+$("btnTry").onclick = startDemo; $("btnHr").onclick = () => connect("heart");
 $("btnHeart").onclick = () => demo ? stopDemo() : heart ? heart.close() : connect("heart");
 $("btnAll").onclick = () => connect(lastKind, true); $("btnClose").onclick = () => say("");
 $("btnDemo").onclick = () => demo ? stopDemo() : startDemo();
-$("btnStart").onclick = toggleRide; $("btnSkip").onclick = skip; $("btnStop").onclick = () => endRide();
+$("btnStart").onclick = toggleRide; $("btnSkip").onclick = skip; $("btnStop").onclick = () => {
+  if (ride.test && ride.pos >= TEST_MIN || !ride.samples.length) return endRide();
+  stopFrom = ride.status; if (ride.status !== "paused") setStatus("paused");
+  $("stopWhat").textContent = `Je hebt ${fmt(ride.time)} gefietst${ride.free ? "" : ` en nog ${fmt(ride.total - ride.pos)} te gaan`}. De rit staat even op pauze.`; $("stopYes").textContent = ride.demo ? "Demo stoppen" : "Stoppen en bewaren"; $("stop").showModal(); render();
+};
+let stopFrom = "";
+$("stopYes").onclick = () => { stopFrom = ""; $("stop").close(); endRide(); };
+$("stopNo").onclick = () => $("stop").close();
+/* Ook met Escape: gewoon verder waar je was. */
+$("stop").onclose = () => { if (stopFrom && stopFrom !== "paused" && ride.status === "paused" && trainer) setStatus("waiting"); stopFrom = ""; render(); };
 $("btnLess").onclick = () => adjust(-1); $("btnMore").onclick = () => adjust(1);
 $("sound").checked = settings.sound; $("sound").onchange = e => { settings.sound = e.target.checked; save("settings", settings); };
 $("askScale").innerHTML = scale();
 $("askScale").onclick = e => { const b = e.target.closest("[data-rpe]"); if (b) answer(Number(b.dataset.rpe)); };
 document.onkeydown = e => {
   if (ride.ask && !document.querySelector("dialog[open]") && !$("viewRide").hidden && /^\d$/.test(e.key)) return answer(Number(e.key) || 10);
-  if (e.target.closest("textarea")) return;
+  if (e.target.closest("textarea, input:not([type=checkbox])")) return;
   if ($("viewRide").hidden || e.target.closest("input,select,button") && e.code === "Space") return;
   if (document.querySelector("dialog[open]")) return;
   if (e.code === "KeyF" && !e.metaKey && !e.ctrlKey) fullscreen();
@@ -1788,6 +1882,8 @@ prepare(current());
 /* De laatste rit uit een oudere versie verhuist eenmalig naar de ritgeschiedenis. */
 const previous = load("ride", null);
 if (previous?.samples?.length) rides.put(previous).then(ok => { if (ok) localStorage.removeItem("ft.ride"); if (!$("viewHome").hidden) renderHome(); }).catch(() => {});
+/* Wie eerder zelf een FTP invulde, krijgt niet alsnog "schatting". */
+if (!settings.ftpFrom && settings.ftp !== 200) { settings.ftpFrom = "self"; save("settings", settings); }
 stravaPill(); show("home");
 /* Ritten van vóór deze versie krijgen eenmalig hun belasting en records. */
 (async () => { let n = 0; for (const m of await rides.list()) if (m.load === undefined || !m.beats) { const r = await rides.get(m.id); if (r?.samples?.length) { await rides.put(r); n++; } } if (n && !$("viewHome").hidden) renderHome(); if (n && !$("viewProg").hidden) renderProg(); })().catch(() => {});
