@@ -819,8 +819,8 @@ const normal = w => { if (w.length < 30) return avgOf(w); let sum = 0, four = 0,
 const FEEL = [["sleep", "Slaap"], ["legs", "Benen"], ["drive", "Zin"]], FEELS = ["", "heel slecht", "slecht", "gewoon", "goed", "heel goed"];
 /* Terugval van je hartslag in de eerste minuut na sample n; null als die minuut niet compleet is. */
 function recovery(s, n) { const a = s.slice(Math.max(0, n - 4), n + 1).map(q => q[2]).filter(Boolean), b = s.slice(n + 58, n + 63).map(q => q[2]).filter(Boolean); return a.length && b.length && s[n + 60][0] - s[n][0] < 66e3 ? Math.round(avgOf(a) - avgOf(b)) : null; }
-/* Ontkoppeling: hoeveel vermogen per hartslag daalt van de eerste naar de tweede helft, zonder de eerste 10 minuten. */
-function drift(s) { const q = s.slice(600).filter(x => x[2] && x[1] > 0); if (q.length < 1200) return null; const h = q.length >> 1, ef = a => avgOf(a.map(x => x[1])) / avgOf(a.map(x => x[2])), a = ef(q.slice(0, h)); return (a - ef(q.slice(h))) / a * 100; }
+/* Ontkoppeling: hoeveel vermogen per hartslag daalt van de eerste naar de tweede helft, zonder de eerste 10 minuten en het uitfietsen. */
+function drift(s, segs = []) { const end = segs.length - 1, cool = end > 0 && segs[end].b < segs[end].a, q = s.slice(600).filter(x => x[2] && x[1] > 0 && !(cool && x[6] === end)); if (q.length < 1200) return null; const h = q.length >> 1, ef = a => avgOf(a.map(x => x[1])) / avgOf(a.map(x => x[2])), a = ef(q.slice(0, h)); return (a - ef(q.slice(h))) / a * 100; }
 function blockRows(r) {
   const s = r.samples, ftp = r.ftp || settings.ftp;
   return (r.segs || []).map((g, i) => {
@@ -834,7 +834,7 @@ function blockRows(r) {
 function coachRide(r, { all = [], step = 10, level = "#" } = {}) {
   const s = r.samples, n = s.length, id = s[0][0], ftp = r.ftp || settings.ftp, w = s.map(q => q[1]), hr = s.map(q => q[2]).filter(Boolean), cad = s.map(q => q[3]).filter(Boolean), A = analyse(r), np = normal(w), avg = avgOf(w), out = [], add = (...l) => out.push(...l), H = (k, x) => add("", `${level}${"#".repeat(k)} ${x}`, "");
   const pauses = []; for (let i = 1; i < n; i++) if (s[i][0] - s[i - 1][0] > 5000) pauses.push([i, Math.round((s[i][0] - s[i - 1][0]) / 1000)]);
-  const planned = r.segs?.length ? r.segs[r.segs.length - 1].end : 0, done = planned ? Math.min(100, Math.round(s[n - 1][5] / planned * 100)) : null, lim = hrLimits(), kg = settings.coach?.kg, d = drift(s);
+  const planned = r.segs?.length ? r.segs[r.segs.length - 1].end : 0, done = planned ? Math.min(100, Math.round(s[n - 1][5] / planned * 100)) : null, lim = hrLimits(), kg = settings.coach?.kg, d = drift(s, r.segs);
   add(`${level} Rit: ${r.name}`, "", `- Start: ${new Date(id).toLocaleString("nl-NL", { dateStyle: "full", timeStyle: "short" })}`, `- Gefietst: ${fmt(r.time)}${planned ? `, gepland ${fmt(planned)}, ${done}% van de workout doorlopen` : ", vrij fietsen zonder plan"}`,
     `- Pauzes: ${pauses.length ? `${pauses.length} (${pauses.map(p => `${fmt(p[1])} na ${fmt(p[0])}`).join(", ")})` : "geen"}`, `- Soort sturing: ${r.segs?.some(g => g.heart) ? "hartslag (app past wattage aan)" : r.segs?.length ? "vermogen (ERG)" : "vrij gekozen wattage (ERG)"}`, `- FTP tijdens deze rit: ${ftp} W`, `- Zwaarte hele rit (1–10): ${r.rpe || "niet ingevuld"}${r.rpe ? `, sessiebelasting ${Math.round(r.rpe * r.time / 60)} (zwaarte × minuten)` : ""}`);
   add(`- Check-in (1–5): ${FEEL.map(([k, l]) => `${l.toLowerCase()} ${r.feel?.[k] ? `${r.feel[k]} (${FEELS[r.feel[k]]})` : "niet ingevuld"}`).join(", ")}`, `- Opmerking van de sporter: ${r.notes ? r.notes.replace(/\s+/g, " ").trim() : "geen"}`); if (r.newFtp) add(`- FTP-test: uitslag ${r.newFtp} W (75% van de beste minuut in een oplopende test)`);
@@ -1085,7 +1085,7 @@ const goodDate = s => /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(+new Date(s +
 /* Datum in een bestandsnaam: 2027-01-04 of 04-01-2027. */
 const nameDate = n => { const a = /(\d{4})[-_.](\d\d)[-_.](\d\d)/.exec(n), b = /(\d\d)[-_.](\d\d)[-_.](\d{4})/.exec(n); return a ? goodDate(`${a[1]}-${a[2]}-${a[3]}`) : b ? goodDate(`${b[3]}-${b[2]}-${b[1]}`) : null; };
 async function importFiles(files) {
-  const add = [], notes = new Set(), bad = [];
+  const add = [], notes = new Set(), bad = [], spans = [];
   for (const file of files) {
     try {
       const text = await file.text(); let list;
@@ -1093,10 +1093,19 @@ async function importFiles(files) {
         const d = JSON.parse(text);
         if (d.cadenceBike) { await restore(d); if (files.length === 1) return; continue; }
         if (!d.workouts && Array.isArray(d.info)) { list = readPlan(d); notes.add("alleen de fietsritten uit je trainingsplan zijn overgenomen"); }
-        else list = (Array.isArray(d) ? d : d.workouts).map(x => ({ w: cleanWorkout(x), date: goodDate(x?.date) }));
+        else {
+          list = (Array.isArray(d) ? d : d.workouts).map(x => ({ w: cleanWorkout(x), date: goodDate(x?.date) }));
+          const [from, to] = Array.isArray(d.replace) ? d.replace.map(goodDate) : []; if (from && to && from <= to) spans.push([from, to]);
+        }
       } else { const q = /\[COURSE/i.test(text) ? readErg(text, file.name) : readZwo(text, file.name); list = [{ w: cleanWorkout(q.workout), date: nameDate(file.name) }]; q.notes.forEach(x => notes.add(x)); }
-      const ok = list.filter(x => x.w?.blocks.length); if (!ok.length) throw 0; add.push(...ok);
+      const ok = list.filter(x => x.w?.blocks.length); if (!ok.length && !spans.length) throw 0; add.push(...ok);
     } catch { bad.push(file.name); }
+  }
+  /* Aangepaste week van een coach: vervangt geplande ritten vanaf vandaag die nog niet gereden zijn. */
+  let swapped = 0;
+  if (spans.length) {
+    const rode = new Set((await rides.list()).map(m => dkey(m.id) + m.wid)), today = dkey(new Date()), old = plan.filter(p => p.date >= today && spans.some(([a, b]) => p.date >= a && p.date <= b) && !rode.has(p.date + p.wid));
+    if (old.length) { if (!confirm(`Dit schema vervangt ${old.length} geplande ${old.length === 1 ? "rit" : "ritten"} die je nog niet hebt gereden. Doorgaan?`)) return say("Niets gewijzigd."); plan = plan.filter(p => !old.includes(p)); swapped = old.length; savePlan(); }
   }
   const before = workouts.length; let planned = [], double = 0;
   for (const x of add) {
@@ -1108,7 +1117,8 @@ async function importFiles(files) {
     if (dated.length) { planWeek = monday(new Date((dated.find(d => d >= dkey(new Date())) || dated[0]) + "T12:00")); show("plan"); } else show("lib");
   }
   planned.sort(); const fresh = workouts.length - before, many = (n, a, b) => `${n} ${n === 1 ? a : b}`, short = k => new Date(k + "T12:00").toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
-  say([planned.length ? `${many(planned.length, "rit", "ritten")} ingepland, ${planned[0] === planned.at(-1) ? "op " + short(planned[0]) : `van ${short(planned[0])} tot ${short(planned.at(-1))}`}.` : "", double ? `${many(double, "rit stond", "ritten stonden")} al in je planning.` : "", fresh && !planned.length ? `${many(fresh, "workout", "workouts")} toegevoegd.` : add.length && !fresh && !planned.length && !double ? "Deze workouts had je al." : "",
+  if (!add.length && spans.length) { planWeek = monday(new Date(spans[0][0] + "T12:00")); show("plan"); }
+  say([swapped ? `${many(swapped, "geplande rit", "geplande ritten")} vervangen.` : "", planned.length ? `${many(planned.length, "rit", "ritten")} ingepland, ${planned[0] === planned.at(-1) ? "op " + short(planned[0]) : `van ${short(planned[0])} tot ${short(planned.at(-1))}`}.` : "", double ? `${many(double, "rit stond", "ritten stonden")} al in je planning.` : "", fresh && !planned.length ? `${many(fresh, "workout", "workouts")} toegevoegd.` : add.length && !fresh && !planned.length && !double ? "Deze workouts had je al." : "",
     notes.size ? `Let op: ${[...notes].join(", ")}.` : "", bad.length ? `Niet gelukt: ${bad.join(", ")}. De app leest .json, .zwo, .erg en .mrc.` : ""].filter(Boolean).join(" "));
 }
 
