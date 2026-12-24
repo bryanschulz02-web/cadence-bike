@@ -167,6 +167,8 @@ dialog li label { display:block; color:var(--dim); font-size:15px; margin-top:10
 .tile.paper .seg, .tile.yellow .seg { background:#2122261a; } .tile.yellow .seg [aria-pressed=true] { background:var(--ink); color:#fff; }
 .newrec { background:var(--yellow); color:var(--ink); border-radius:14px; padding:10px 16px; margin:0 0 14px; font-weight:500; }
 .offer { display:flex; align-items:center; gap:16px; background:#28292d; border-radius:16px; padding:14px 18px; margin:10px 0; } .offer div { flex:1; } .offer b { display:block; font-weight:500; } .offer span { color:var(--dim); font-size:15px; } #stravaMe { margin-bottom:18px; }
+textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--text); background:#28292d; border:0; border-radius:14px; padding:11px 15px; resize:vertical; } dialog textarea { background:#222327; }
+.checkin { display:flex; flex-wrap:wrap; gap:14px 26px; margin:10px 0 20px; } .checkin > div { flex:1; min-width:190px; } .checkin .seg { margin-top:7px; } .checkin > label { flex-basis:100%; }
 #stravaError { color:var(--alarm); min-height:1.4em; margin:0 0 10px; }
 @media (max-width:860px) {
   body { display:block; } header { position:static; height:auto; border:0; flex-direction:row; flex-wrap:wrap; padding:16px; } .brand { display:none; } nav { flex-direction:row; margin:0; width:100%; } header > button { width:auto; flex:1; }
@@ -213,7 +215,7 @@ dialog li label { display:block; color:var(--dim); font-size:15px; margin-top:10
 </main>
 
 <main id="viewProg" hidden>
-  <h1>Vooruitgang</h1>
+  <div class="row"><h1>Vooruitgang</h1><span class="gap"></span><button id="btnCoach">Rapport voor coach</button></div>
   <div class="tiles" id="tilesProg"></div>
 </main>
 
@@ -313,6 +315,15 @@ dialog li label { display:block; color:var(--dim); font-size:15px; margin-top:10
 
 </div>
 <dialog id="pick" aria-labelledby="pickTitle"><h2 id="pickTitle"></h2><div id="pickBody"></div><div class="row"><span class="gap"></span><button id="pickClose" class="quiet">Sluiten</button></div></dialog>
+<dialog id="coach" aria-labelledby="coachTitle">
+  <h2 id="coachTitle">Rapport voor je coach</h2>
+  <div id="coachScope" class="seg" style="margin:18px 0 14px"></div>
+  <p class="note" id="coachWhat"></p>
+  <div class="row" style="margin:14px 0"><label class="row">Gewicht <input id="coachKg" type="number" min="30" max="250" step="0.1" style="width:92px"> kg</label></div>
+  <label class="label">Doel en achtergrond<textarea id="coachAbout" rows="3" maxlength="2000" placeholder="Bijvoorbeeld: Hyrox onder 1:10, vier keer per week kracht, gevoelige knieën"></textarea></label>
+  <p class="note">Het rapport blijft op je Mac tot jij het zelf verstuurt.</p>
+  <div class="row"><button id="coachCopy" class="primary">Kopiëren</button><button id="coachSave">Downloaden</button><span class="gap"></span><button id="coachClose" class="quiet" autofocus>Sluiten</button></div>
+</dialog>
 <dialog id="fresh" aria-labelledby="freshTitle">
   <h2 id="freshTitle">Nieuwe workout</h2>
   <div class="ways">
@@ -801,18 +812,73 @@ function adjust(dir) {
   render();
 }
 const mean = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;
-/* Verslag in tekst, zodat de coach de volgende training erop kan aanpassen. */
-function report(r) {
-  const lines = [`Training: ${r.name}`, `Datum: ${new Date(r.samples[0][0]).toLocaleString("nl-NL")}`, `Duur: ${fmt(r.time)}`, `FTP: ${r.ftp || settings.ftp} W${r.newFtp ? `, uitslag test ${r.newFtp} W` : ""}`, `Zwaarte totaal: ${r.rpe ? r.rpe + "/10" : "niet ingevuld"}`, ""];
-  if (!r.segs?.length) { const hr = r.samples.map(s => s[2]).filter(Boolean); lines.push(`Gemiddeld ${mean(r.samples.map(s => s[1]))} W${hr.length ? `, hartslag ${mean(hr)}` : ""}`); }
-  (r.segs || []).forEach((s, i) => {
-    const q = r.samples.filter(x => x[6] === i), hr = q.map(x => x[2]).filter(Boolean), f = r.feedback?.find(x => x.seg === i);
-    if (!q.length) return lines.push(`${i + 1}. overgeslagen`);
-    const beats = hr.length ? `, hartslag gem ${mean(hr)} max ${Math.max(...hr)}` : "";
-    const plan = Math.round((s.a + s.b) / 2), goal = mean(q.map(x => x[7]));
-    lines.push(`${i + 1}. ${fmt(q.length)} gepland ${plan} W, doel ${goal} W, gereden ${mean(q.map(x => x[1]))} W${beats}${s.heart && hr.length ? `, zone ${s.hrMin}–${s.hrMax}: ${Math.round(hr.filter(h => h >= s.hrMin && h <= s.hrMax).length / hr.length * 100)}% in zone` : ""}${f ? `, zwaarte ${f.rpe}/10` : ""}`);
+/* ---------- rapport voor een coach ----------
+   Markdown met alles wat de app weet. Wat berekend is, staat erbij; wat onzeker is ook. */
+const avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, one = v => (Math.round(v * 10) / 10).toLocaleString("nl-NL"), two = v => v.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), pctOf = (n, all) => all ? Math.round(n / all * 100) + "%" : "–";
+const normal = w => { if (w.length < 30) return avgOf(w); let sum = 0, four = 0, k = 0; w.forEach((x, i) => { sum += x; if (i >= 30) sum -= w[i - 30]; if (i >= 29) { four += (sum / 30) ** 4; k++; } }); return (four / k) ** .25; };
+const FEEL = [["sleep", "Slaap"], ["legs", "Benen"], ["drive", "Zin"]], FEELS = ["", "heel slecht", "slecht", "gewoon", "goed", "heel goed"];
+/* Terugval van je hartslag in de eerste minuut na sample n; null als die minuut niet compleet is. */
+function recovery(s, n) { const a = s.slice(Math.max(0, n - 4), n + 1).map(q => q[2]).filter(Boolean), b = s.slice(n + 58, n + 63).map(q => q[2]).filter(Boolean); return a.length && b.length && s[n + 60][0] - s[n][0] < 66e3 ? Math.round(avgOf(a) - avgOf(b)) : null; }
+/* Ontkoppeling: hoeveel vermogen per hartslag daalt van de eerste naar de tweede helft, zonder de eerste 10 minuten. */
+function drift(s) { const q = s.slice(600).filter(x => x[2] && x[1] > 0); if (q.length < 1200) return null; const h = q.length >> 1, ef = a => avgOf(a.map(x => x[1])) / avgOf(a.map(x => x[2])), a = ef(q.slice(0, h)); return (a - ef(q.slice(h))) / a * 100; }
+function blockRows(r) {
+  const s = r.samples, ftp = r.ftp || settings.ftp;
+  return (r.segs || []).map((g, i) => {
+    const at = []; s.forEach((q, n) => { if (q[6] === i) at.push(n); }); const q = at.map(n => s[n]), hr = q.map(x => x[2]).filter(Boolean), f = r.feedback?.find(x => x.seg === i), plan = (g.a + g.b) / 2;
+    const kind = g.heart ? `hartslag ${g.hrMin}–${g.hrMax}` : g.a !== g.b ? `${g.a}→${g.b} W` : `${g.a} W`; if (!q.length) return `| ${i + 1} | ${fmt(g.end - g.start)} | ${kind} | overgeslagen | | | | | | | |`;
+    const w = q.map(x => x[1]), cad = q.map(x => x[3]).filter(Boolean), near = q.filter(x => x[7] && Math.abs(x[1] - x[7]) <= x[7] * .05).length, inZone = g.heart ? `${pctOf(hr.filter(h => h >= g.hrMin && h <= g.hrMax).length, hr.length)} in hartslagzone` : pctOf(near, q.length);
+    const next = r.segs[i + 1], rec = plan >= ftp * .85 && next && (next.a + next.b) / 2 <= ftp * .65 ? recovery(s, at[at.length - 1]) : null;
+    return `| ${i + 1} | ${fmt(g.end - g.start)} / ${fmt(q.length)} | ${kind} (${Math.round(plan / ftp * 100)}% FTP) | ${mean(q.map(x => x[7] ?? 0))} | ${mean(w)} | ${Math.round(normal(w))} | ${hr.length ? `${mean(hr)} / ${Math.max(...hr)}` : "–"} | ${hr.length ? `${hr[0]}→${hr[hr.length - 1]}` : "–"} | ${mean(cad) || "–"} | ${inZone} | ${[f ? `zwaarte ${f.rpe}/10` : "", rec !== null ? `−${rec} slagen na 1 min` : ""].filter(Boolean).join(", ")} |`;
   });
-  return lines.join("\n");
+}
+function coachRide(r, { all = [], step = 10, level = "#" } = {}) {
+  const s = r.samples, n = s.length, id = s[0][0], ftp = r.ftp || settings.ftp, w = s.map(q => q[1]), hr = s.map(q => q[2]).filter(Boolean), cad = s.map(q => q[3]).filter(Boolean), A = analyse(r), np = normal(w), avg = avgOf(w), out = [], add = (...l) => out.push(...l), H = (k, x) => add("", `${level}${"#".repeat(k)} ${x}`, "");
+  const pauses = []; for (let i = 1; i < n; i++) if (s[i][0] - s[i - 1][0] > 5000) pauses.push([i, Math.round((s[i][0] - s[i - 1][0]) / 1000)]);
+  const planned = r.segs?.length ? r.segs[r.segs.length - 1].end : 0, done = planned ? Math.min(100, Math.round(s[n - 1][5] / planned * 100)) : null, lim = hrLimits(), kg = settings.coach?.kg, d = drift(s);
+  add(`${level} Rit: ${r.name}`, "", `- Start: ${new Date(id).toLocaleString("nl-NL", { dateStyle: "full", timeStyle: "short" })}`, `- Gefietst: ${fmt(r.time)}${planned ? `, gepland ${fmt(planned)}, ${done}% van de workout doorlopen` : ", vrij fietsen zonder plan"}`,
+    `- Pauzes: ${pauses.length ? `${pauses.length} (${pauses.map(p => `${fmt(p[1])} na ${fmt(p[0])}`).join(", ")})` : "geen"}`, `- Soort sturing: ${r.segs?.some(g => g.heart) ? "hartslag (app past wattage aan)" : r.segs?.length ? "vermogen (ERG)" : "vrij gekozen wattage (ERG)"}`, `- FTP tijdens deze rit: ${ftp} W`, `- Zwaarte hele rit (1–10): ${r.rpe || "niet ingevuld"}${r.rpe ? `, sessiebelasting ${Math.round(r.rpe * r.time / 60)} (zwaarte × minuten)` : ""}`);
+  add(`- Check-in (1–5): ${FEEL.map(([k, l]) => `${l.toLowerCase()} ${r.feel?.[k] ? `${r.feel[k]} (${FEELS[r.feel[k]]})` : "niet ingevuld"}`).join(", ")}`, `- Opmerking van de sporter: ${r.notes ? r.notes.replace(/\s+/g, " ").trim() : "geen"}`); if (r.newFtp) add(`- FTP-test: uitslag ${r.newFtp} W (75% van de beste minuut in een oplopende test)`);
+  H(1, "Vermogen"); add("| Maat | Waarde |", "|---|---|", `| Gemiddeld | ${Math.round(avg)} W${kg ? ` (${one(avg / kg)} W/kg)` : ""} |`, `| Gewogen vermogen (NP) | ${Math.round(np)} W${kg ? ` (${one(np / kg)} W/kg)` : ""} |`, `| Intensiteit (NP / FTP) | ${two(np / ftp)} |`, `| Variabiliteit (NP / gemiddeld) | ${avg ? two(np / avg) : "–"} |`, `| Belasting (100 = 1 uur op FTP) | ${A.load} |`, `| Hoogste seconde | ${Math.max(...w)} W |`, `| Arbeid | ${Math.round(w.reduce((a, b) => a + b, 0) / 1000)} kJ |`);
+  const target = s.filter(q => q[7]); if (target.length) add(`| Binnen 5% van doel | ${pctOf(target.filter(q => Math.abs(q[1] - q[7]) <= q[7] * .05).length, target.length)} |`, `| Binnen 10% van doel | ${pctOf(target.filter(q => Math.abs(q[1] - q[7]) <= q[7] * .1).length, target.length)} |`, `| Gemiddelde afwijking van doel | ${one(avgOf(target.map(q => q[1] - q[7])))} W |`);
+  const sums = [0]; w.forEach(x => sums.push(sums[sums.length - 1] + x)); const best = k => { let b = 0; for (let i = k; i <= n; i++) b = Math.max(b, sums[i] - sums[i - k]); return Math.round(b / k); };
+  add("", `Beste gemiddelden: ${[[5, "5 s"], [15, "15 s"], [30, "30 s"], [60, "1 min"], [180, "3 min"], [300, "5 min"], [600, "10 min"], [1200, "20 min"], [1800, "30 min"], [3600, "60 min"]].filter(x => x[0] <= n).map(([k, l]) => `${l} ${best(k)} W`).join(", ") || "rit te kort"}`, "", `Tijd per vermogenszone: ${A.zones.map((x, i) => `Z${i + 1} ${fmt(x)} (${pctOf(x, n)})`).join(", ")}`);
+  H(1, "Hartslag");
+  if (!hr.length) add("Geen hartslag opgenomen.");
+  else {
+    add("| Maat | Waarde |", "|---|---|", `| Gemiddeld / hoogste / laagste | ${mean(hr)} / ${Math.max(...hr)} / ${Math.min(...hr)} |`); if (settings.hrTop) add(`| Gemiddeld / hoogste van maximum (${settings.hrTop}) | ${pctOf(avgOf(hr), settings.hrTop)} / ${pctOf(Math.max(...hr), settings.hrTop)} |`);
+    add(`| Efficiëntie (NP per hartslag) | ${two(np / avgOf(hr))} W |`, `| Ontkoppeling 1e naar 2e helft | ${d === null ? "rit te kort (minstens 30 min nodig)" : one(d) + "%"} |`, `| Opgenomen | ${pctOf(hr.length, n)} van de rit |`);
+    if (lim) { const z = [0, 0, 0, 0, 0]; hr.forEach(h => z[hrZone(h) - 1]++); add("", `Tijd per hartslagzone: ${z.map((x, i) => `Z${i + 1} ${fmt(x)} (${pctOf(x, hr.length)})`).join(", ")}`); }
+  }
+  add("", `Cadans: ${cad.length ? `gemiddeld ${mean(cad)}, laagste ${Math.min(...cad)}, hoogste ${Math.max(...cad)}` : "niet gemeten"}`);
+  if (r.segs?.length) { H(1, "Per blok"); add("| # | Gepland / gereden | Opdracht | Doel (W) | Gem. (W) | NP (W) | Hartslag gem. / max | Hartslag begin→eind | Cadans | Binnen 5% van doel | Bijzonderheden |", "|---|---|---|---|---|---|---|---|---|---|---|", ...blockRows(r)); }
+  const same = all.filter(m => m.name === r.name && m.id < id).slice(0, 6); if (same.length) { H(1, "Dezelfde workout eerder"); add("| Datum | Tijd | Gem. (W) | Hartslag | Belasting | Zwaarte |", "|---|---|---|---|---|---|", ...same.map(rowOf)); }
+  H(1, `Verloop per ${step} seconden`); add("Tijd in seconden gefietst. Doel, vermogen, hartslag en cadans zijn gemiddelden; 0 is niet gemeten.", "", "```csv", "sec,doel,watt,hartslag,cadans");
+  for (let i = 0; i < n; i += step) { const q = s.slice(i, i + step), h = q.map(x => x[2]).filter(Boolean); add([i, mean(q.map(x => x[7] ?? 0)), mean(q.map(x => x[1])), mean(h), mean(q.map(x => x[3]))].join()); }
+  add("```"); return out.join("\n");
+}
+const isoDay = t => dkey(t), rowOf = m => `| ${isoDay(m.id)} | ${fmt(m.time)} | ${m.avg} | ${m.hr || "–"}${m.top ? ` / ${m.top}` : ""} | ${m.load ?? "–"} | ${m.rpe || "–"} |`;
+/* Wie, waarmee en in welke vorm: hoort bij elk rapport. */
+function coachContext(all, now = new Date()) {
+  const f = form(all, now), lim = hrLimits(), c = settings.coach || {}, out = [], from = { test: "eigen test in de app", strava: "overgenomen van Strava" }[settings.ftpFrom] || "zelf ingevuld of standaardwaarde, niet bevestigd met een test", today = dkey(now);
+  out.push("## Sporter en instellingen", "", `- Gewicht: ${c.kg ? c.kg + " kg" : "niet ingevuld"}`, `- Doel en achtergrond: ${c.about ? c.about.replace(/\s+/g, " ").trim() : "niet ingevuld"}`, `- FTP nu: ${settings.ftp} W${c.kg ? ` (${one(settings.ftp / c.kg)} W/kg)` : ""}, ${from}`, `- Maximale hartslag: ${settings.hrTop || "niet ingevuld"}`, `- Hartslagzones: ${lim ? `Z1 tot ${lim[0]}, Z2 ${lim[0] + 1}–${lim[1]}, Z3 ${lim[1] + 1}–${lim[2]}, Z4 ${lim[2] + 1}–${lim[3]}, Z5 vanaf ${lim[3] + 1} (${goodZones(settings.hrZones) ? "van Strava" : "berekend uit maximum"})` : "niet ingesteld"}`, `- Vermogenszones: Z1 tot 55%, Z2 tot 75%, Z3 tot 90%, Z4 tot 105%, Z5 tot 120%, Z6 daarboven (% van FTP)`);
+  out.push("", "## Vorm en belasting", "", `- Conditie (gemiddelde dagbelasting, ± 6 weken): ${one(f.fit)}`, `- Vermoeidheid (± 1 week): ${one(f.tired)}`, `- Verschil: ${one(f.fit - f.tired)}${f.days < 21 ? ` (pas ${f.days} dagen gegevens, dus nog onbetrouwbaar)` : ""}`, "", "| Week vanaf | Ritten | Tijd | Belasting |", "|---|---|---|---|");
+  for (let i = 0; i < 12; i++) { const a = plusDays(monday(now), -7 * i), b = plusDays(a, 7), q = all.filter(m => m.id >= a && m.id < b); out.push(`| ${isoDay(a)}${i ? "" : " (loopt nog)"} | ${q.length} | ${fmt(q.reduce((x, m) => x + m.time, 0))} | ${q.reduce((x, m) => x + (m.load || 0), 0)} |`); }
+  out.push("", `Records: ${SPANS.map(([k, l]) => { const b = all.filter(m => m.best?.[k]).sort((x, y) => y.best[k] - x.best[k])[0]; return `${l} ${b ? `${b.best[k]} W (${isoDay(b.id)})` : "nog geen"}`; }).join(", ")}`);
+  const seen = new Set(all.map(m => dkey(m.id) + m.wid)), items = plan.map(p => ({ ...p, w: workouts.find(x => x.id === p.wid) })).filter(p => p.w).sort((a, b) => a.date < b.date ? -1 : 1), missed = items.filter(p => p.date < today && !seen.has(p.date + p.wid)).slice(-15), next = items.filter(p => p.date >= today && !seen.has(p.date + p.wid)).slice(0, 15), line = p => `- ${p.date}: ${p.w.name} (${fmt(length(segments(p.w)))})`;
+  out.push("", "## Planning", "", "Gepland maar niet gereden:", ...(missed.length ? missed.map(line) : ["- geen"]), "", "Komende ritten:", ...(next.length ? next.map(line) : ["- niets gepland"]));
+  return out.join("\n");
+}
+const COACH_NOTES = ["## Hoe betrouwbaar zijn deze gegevens", "", "- Vermogen komt van de fietstrainer. In ERG-modus stuurt de trainer naar het doel, dus dicht bij het doel zitten zegt weinig over vorm; hartslag, zwaarte en ontkoppeling zeggen meer.", "- Records zijn beïnvloed door de opgedragen wattages en zijn geen maximaaltest.", "- Cadans van de trainer kan onnauwkeurig zijn.", "- Hartslag komt meestal van een polsmeting en loopt achter bij korte, felle blokken.", "- De app ziet alleen fietsritten: krachttraining, hardlopen, voetbal, voeding en slaap uit een horloge ontbreken."].join("\n");
+/* scope: een rit, of een aantal dagen (0 = alles). */
+async function coachReport(scope) {
+  const all = await rides.list(), now = new Date(), head = title => `# ${title}\n\nGemaakt met Cadence Bike op ${now.toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "short" })}.\n`;
+  if (typeof scope === "object") return [head("Coachrapport: één rit"), coachContext(all, now), "", coachRide(scope, { all, level: "##" }), "", COACH_NOTES, ""].join("\n");
+  const some = scope ? all.filter(m => now - m.id < scope * DAY) : all, parts = [head(`Coachrapport: ${scope ? `laatste ${scope / 7} weken` : "alle ritten"}`), coachContext(all, now), "", "## Ritten in deze periode", ""];
+  const z = [0, 0, 0, 0, 0, 0], secs = some.reduce((a, m) => a + m.time, 0); some.forEach(m => m.zones?.forEach((x, i) => z[i] += x));
+  parts.push(`${some.length} ritten, ${fmt(secs)}, belasting ${some.reduce((a, m) => a + (m.load || 0), 0)}. Vermogenszones: ${z.map((x, i) => `Z${i + 1} ${pctOf(x, secs)}`).join(", ")}.`, "", "| Datum | Tijd | Gem. (W) | Hartslag gem. / max | Belasting | Zwaarte |", "|---|---|---|---|---|---|", ...some.map(rowOf), "", "# Alle ritten in detail", "");
+  /* Per minuut is genoeg voor een periode; losse ritten hebben een verloop per 10 seconden. */
+  for (const m of some) { const q = await rides.get(m.id); if (q?.samples?.length) parts.push(coachRide(q, { all, step: 60, level: "##" }), ""); }
+  return [...parts, COACH_NOTES, ""].join("\n");
 }
 const scale = () => Array.from({ length: 10 }, (_, i) => `<button data-rpe="${i + 1}">${i + 1}</button>`).join("");
 /* Grafieken van een gereden rit: vermogen met doel, en daaronder hartslag. */
@@ -838,7 +904,8 @@ async function showDetail(r, box, { demo: isDemo, after, before }) {
   box.innerHTML = `<h2>${after ? "Klaar: " : ""}${esc(r.name)}</h2>${after ? "" : `<div class="note">${new Date(r.samples[0][0]).toLocaleString("nl-NL", { dateStyle: "full", timeStyle: "short" })}</div>`}
     ${r.test ? `<div class="result"></div>` : ""}<div class="stats">${stat("Tijd", fmt(r.time))}${stat("Gemiddeld", mean(watts) + " W")}${hr.length ? stat("Hartslag", mean(hr)) + stat("Hoogste", Math.max(...hr)) : ""}${stat("Arbeid", Math.round(watts.reduce((a, b) => a + b, 0) / 1000) + " kJ")}</div>
     ${before ? `<p class="note">Vorige keer, ${when(before.id)}: ${before.avg} W${before.hr ? ` bij hartslag ${before.hr}` : ""}.</p>` : ""}<div class="plots"></div>
-    <div class="label">Hoe zwaar was de hele rit?</div><div class="rpe">${scale()}</div>`;
+    <div class="label">Hoe zwaar was de hele rit?</div><div class="rpe">${scale()}</div>
+    <div class="label">Hoe ging het met je? <span class="note">1 is slecht, 5 is goed</span></div><div class="checkin">${FEEL.map(([k, l]) => `<div><span class="label">${l}</span><div class="seg" data-feel="${k}">${[1, 2, 3, 4, 5].map(n => `<button data-n="${n}" title="${FEELS[n]}" aria-label="${l}: ${FEELS[n]}">${n}</button>`).join("")}</div></div>`).join("")}<label class="label">Opmerking voor je coach<textarea rows="2" maxlength="1000" placeholder="Bijvoorbeeld: zware benen van gisteren, laatste blok ging moeizaam">${esc(r.notes || "")}</textarea></label></div>`;
   if (r.samples.length > 1) box.querySelector(".plots").append(plots(r));
   if (!isDemo) rides.list().then(all => {
     const mine = analyse(r).best, old = all.filter(m => m.id < r.samples[0][0] && m.best), won = SPANS.filter(([n]) => mine[n] && old.some(m => m.best[n]) && old.every(m => (m.best[n] || 0) < mine[n]));
@@ -854,9 +921,12 @@ async function showDetail(r, box, { demo: isDemo, after, before }) {
   }
   const mark = () => box.querySelectorAll("[data-rpe]").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.rpe) === r.rpe)); mark();
   box.querySelector(".rpe").onclick = e => { const b = e.target.closest("[data-rpe]"); if (!b) return; r.rpe = Number(b.dataset.rpe); mark(); if (!isDemo) keep(r); };
+  const feel = () => box.querySelectorAll("[data-feel]").forEach(g => g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.n) === r.feel?.[g.dataset.feel]))); feel();
+  box.querySelector(".checkin").onclick = e => { const b = e.target.closest("[data-n]"); if (!b) return; const k = b.parentElement.dataset.feel, n = Number(b.dataset.n); r.feel = { ...r.feel, [k]: r.feel?.[k] === n ? undefined : n }; feel(); if (!isDemo) keep(r); };
+  let typing; const text = box.querySelector("textarea"), saveText = () => { clearTimeout(typing); if ((r.notes || "") === text.value) return; r.notes = text.value; if (!isDemo) keep(r); }; text.oninput = () => { clearTimeout(typing); typing = setTimeout(saveText, 600); }; text.onblur = saveText;
   const row = document.createElement("div"); row.className = "row";
   const btn = (text, fn, cls) => { const b = document.createElement("button"); b.textContent = text; b.className = cls || ""; b.onclick = () => fn(b); row.append(b); };
-  btn("Verslag kopiëren", async b => { try { await navigator.clipboard.writeText(report(r)); b.textContent = "Gekopieerd"; } catch { download("verslag.txt", report(r), "text/plain"); } });
+  btn("Rapport voor coach", () => openCoach(r));
   if (!isDemo) stravaButton(r, row);
   if (!isDemo) btn("Bestand downloaden", () => download(`rit-${new Date(r.samples[0][0]).toISOString().slice(0, 10)}.tcx`, tcx(r), "application/xml"));
   if (after) btn("Klaar", () => { box.hidden = true; show("home"); }, "primary");
@@ -1082,6 +1152,22 @@ async function renderProg() {
 
 $("tilesProg").onclick = e => { const b = e.target.closest("#progZones [data-v]"); if (b) { settings.progHr = b.dataset.v ? true : undefined; save("settings", settings); renderProg(); } };
 $("tilesProg").onchange = e => { if (e.target.id !== "progMax") return; const v = Math.round(Number(e.target.value)); if (v >= 120 && v <= 230) { settings.hrTop = v; save("settings", settings); renderProg(); } else e.target.classList.add("bad"); };
+
+/* ---- venster voor het rapport ---- */
+let coachPick = 28, coachRideNow = null;
+function openCoach(r) { coachRideNow = r || null; coachPick = r ? "ride" : 28; $("coachKg").value = settings.coach?.kg || ""; $("coachAbout").value = settings.coach?.about || ""; renderCoach(); $("coach").showModal(); }
+function renderCoach() {
+  $("coachScope").innerHTML = [...(coachRideNow ? [["ride", "Deze rit"]] : []), [28, "4 weken"], [84, "12 weken"], [0, "Alles"]].map(([v, l]) => `<button data-v="${v}" aria-pressed="${v === coachPick}">${l}</button>`).join("");
+  $("coachWhat").textContent = (coachPick === "ride" ? "Alles van deze rit, met het verloop per 10 seconden." : "Alle ritten in deze periode, elk met blokken en het verloop per minuut.") + " Plus je vorm, zones, records, check-ins en planning.";
+  $("coachCopy").textContent = "Kopiëren"; $("coachCopy").hidden = coachPick !== "ride"; $("coachSave").className = coachPick === "ride" ? "" : "primary";
+}
+const makeReport = () => { $("coachKg").dispatchEvent(new Event("change")); return coachReport(coachPick === "ride" ? coachRideNow : coachPick); };
+const reportName = () => `coachrapport-${coachPick === "ride" ? "rit-" + dkey(coachRideNow.samples[0][0]) : coachPick ? coachPick / 7 + "-weken-" + dkey(new Date()) : "alles-" + dkey(new Date())}.md`;
+$("coachScope").onclick = e => { const b = e.target.closest("[data-v]"); if (b) { coachPick = b.dataset.v === "ride" ? "ride" : Number(b.dataset.v); renderCoach(); } };
+$("coachKg").onchange = $("coachAbout").onchange = () => { const kg = Number($("coachKg").value); settings.coach = { kg: kg >= 30 && kg <= 250 ? Math.round(kg * 10) / 10 : undefined, about: $("coachAbout").value.trim().slice(0, 2000) }; save("settings", settings); };
+$("coachSave").onclick = async () => { download(reportName(), await makeReport(), "text/markdown"); };
+$("coachCopy").onclick = async () => { const x = await makeReport(); try { await navigator.clipboard.writeText(x); $("coachCopy").textContent = "Gekopieerd"; } catch { download(reportName(), x, "text/markdown"); } };
+$("coachClose").onclick = () => $("coach").close(); $("btnCoach").onclick = () => openCoach();
 
 /* ---------- planning ---------- plan: [{ id, date: "2027-01-04", wid }] */
 let plan = load("plan", []), planWeek = monday(new Date()), planDate = null; if (!Array.isArray(plan)) plan = [];
@@ -1604,8 +1690,8 @@ $("btnDelete").onclick = () => {
 /* Back-up: workouts, planning, ritten en instellingen. Strava-codes gaan bewust niet mee. */
 $("btnBackup").onclick = async () => {
   const all = []; for (const m of await rides.list()) { const q = await rides.get(m.id); if (q) all.push(q); }
-  const { ftp, hrTop, hrZones, sound } = settings;
-  download(`cadence-bike-backup-${dkey(new Date())}.json`, JSON.stringify({ cadenceBike: 1, settings: { ftp, hrTop, hrZones, sound }, workouts, plan, rides: all }), "application/json");
+  const { ftp, hrTop, hrZones, sound, coach } = settings;
+  download(`cadence-bike-backup-${dkey(new Date())}.json`, JSON.stringify({ cadenceBike: 1, settings: { ftp, hrTop, hrZones, sound, coach }, workouts, plan, rides: all }), "application/json");
 };
 async function restore(d) {
   const num = v => Number.isFinite(Number(v)) ? Number(v) : 0, key = v => /^[a-z0-9]{3,40}$/i.test(v) ? v : null, n = { w: 0, p: 0, r: 0 };
@@ -1615,9 +1701,9 @@ async function restore(d) {
   for (const x of d.rides || []) {
     if (!Array.isArray(x?.samples) || !x.samples.length) continue; const samples = x.samples.filter(Array.isArray).map(s => s.map(num)), id = num(x.id) || samples[0][0]; if (have.has(id)) continue;
     const segs = (Array.isArray(x.segs) ? x.segs : []).map(s => ({ start: num(s.start), end: num(s.end), a: num(s.a), b: num(s.b), ...(s.heart ? { heart: true, hrMin: num(s.hrMin), hrMax: num(s.hrMax) } : {}) }));
-    await rides.put({ id, name: String(x.name || "Rit").slice(0, 60), time: num(x.time), samples, segs, feedback: (Array.isArray(x.feedback) ? x.feedback : []).map(q => ({ seg: num(q.seg), rpe: num(q.rpe) })), rpe: num(x.rpe) || undefined, ftp: num(x.ftp) || settings.ftp, test: !!x.test, newFtp: num(x.newFtp) || undefined, wid: key(x.wid) || undefined, strava: num(x.strava) || undefined }); n.r++;
+    await rides.put({ id, name: String(x.name || "Rit").slice(0, 60), time: num(x.time), samples, segs, feedback: (Array.isArray(x.feedback) ? x.feedback : []).map(q => ({ seg: num(q.seg), rpe: num(q.rpe) })), rpe: num(x.rpe) || undefined, notes: String(x.notes || "").slice(0, 1000), feel: Object.fromEntries(FEEL.map(([k]) => [k, clamp(num(x.feel?.[k]), 0, 5) || undefined])), ftp: num(x.ftp) || settings.ftp, test: !!x.test, newFtp: num(x.newFtp) || undefined, wid: key(x.wid) || undefined, strava: num(x.strava) || undefined }); n.r++;
   }
-  const s = d.settings || {}; if (num(s.ftp) >= 50 && num(s.ftp) <= 600) settings.ftp = Math.round(num(s.ftp)); if (num(s.hrTop) >= 120 && num(s.hrTop) <= 230) settings.hrTop = Math.round(num(s.hrTop)); if (goodZones(s.hrZones)) settings.hrZones = s.hrZones;
+  const s = d.settings || {}; if (num(s.ftp) >= 50 && num(s.ftp) <= 600) settings.ftp = Math.round(num(s.ftp)); if (num(s.hrTop) >= 120 && num(s.hrTop) <= 230) settings.hrTop = Math.round(num(s.hrTop)); if (goodZones(s.hrZones)) settings.hrZones = s.hrZones; if (s.coach && !settings.coach) settings.coach = { kg: num(s.coach.kg) >= 30 && num(s.coach.kg) <= 250 ? num(s.coach.kg) : undefined, about: String(s.coach.about || "").slice(0, 2000) };
   save("workouts", workouts); savePlan(); save("settings", settings); show("home");
   const c = (k, a, b) => `${k} ${k === 1 ? a : b}`; say(`Back-up teruggezet: ${c(n.w, "workout", "workouts")}, ${c(n.p, "geplande rit", "geplande ritten")} en ${c(n.r, "gereden rit", "gereden ritten")}. Je FTP staat op ${settings.ftp} W.`);
 }
@@ -1654,6 +1740,7 @@ $("askScale").innerHTML = scale();
 $("askScale").onclick = e => { const b = e.target.closest("[data-rpe]"); if (b) answer(Number(b.dataset.rpe)); };
 document.onkeydown = e => {
   if (ride.ask && !document.querySelector("dialog[open]") && !$("viewRide").hidden && /^\d$/.test(e.key)) return answer(Number(e.key) || 10);
+  if (e.target.closest("textarea")) return;
   if ($("viewRide").hidden || e.target.closest("input,select,button") && e.code === "Space") return;
   if (document.querySelector("dialog[open]")) return;
   if (e.code === "KeyF" && !e.metaKey && !e.ctrlKey) fullscreen();
