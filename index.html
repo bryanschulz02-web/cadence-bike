@@ -304,7 +304,7 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
       <input type="file" id="file" accept=".json,.zwo,.erg,.mrc" multiple hidden>
     </section>
     <section class="tile"><span class="title">Koppelingen en geluid</span>
-      <div class="setrow"><div><b>Strava</b><span class="note">Ritten uploaden en je FTP en hartslagzones overnemen.</span></div><button id="btnStrava"><span class="dot"></span><span class="txt">Strava koppelen</span></button></div>
+      <div class="setrow"><div><b>Strava</b><span class="note">Ritten uploaden en je FTP, gewicht en hartslagzones overnemen.</span></div><button id="btnStrava"><span class="dot"></span><span class="txt">Strava koppelen</span></button></div>
       <div class="setrow"><div><b>Geluid</b><span class="note">Een piep in de laatste drie seconden van een blok.</span></div><label><input type="checkbox" id="sound" aria-label="Geluid"></label></div>
       <div class="setrow"><div><b>Demo</b><span class="note">Bekijk de app met een nagebootste trainer. Er wordt niets bewaard.</span></div><button id="btnDemo">Demo</button></div>
     </section>
@@ -969,7 +969,7 @@ function numbers(r) {
   const stat = (l, v, tip) => `<div${tip ? ` title="${tip}"` : ""}>${l}<b>${v}</b></div>`, goal = s.filter(q => q[7]), near = goal.filter(q => Math.abs(q[1] - q[7]) <= Math.max(5, q[7] * .05)).length;
   const z = [0, 0, 0, 0, 0]; if (L) for (const h of hr) z[hrZone(h) - 1]++;
   return `<div class="big">${stat("Verbrand", `${Math.round(burned(r))} kcal`, "Berekend uit je vermogen en gewicht")}${stat("Afstand", `${one(km)} km`, "Wat je met dit vermogen op een vlakke weg zonder wind zou rijden")}${stat("Tijd", fmt(r.time))}</div>
-    ${kg ? "" : '<label class="askkg">Nu gerekend met 75 kg. Vul je gewicht in voor kloppende kcal en kilometers: <input type="number" min="30" max="250" step="0.1" data-kg aria-label="Gewicht in kilo"> kg</label>'}
+    ${kg ? "" : '<label class="askkg">Nu gerekend met 75 kg. Vul je gewicht in voor kloppende kcal en kilometers: <input type="number" min="30" max="250" step="0.1" data-kg aria-label="Gewicht in kilo"> kg <button type="button" class="small" data-kgstrava>Uit Strava halen</button><span class="warn" role="alert" data-kgnote></span></label>'}
     <div class="stats">${stat("Gemiddeld", mean(w) + " W")}${stat("Gewogen", Math.round(normal(w)) + " W", "Gewogen vermogen: pieken tellen zwaarder mee")}${stat("Hoogste 5 s", hardest(w, Math.min(5, w.length)) + " W")}${kg ? stat("Per kilo", two(mean(w) / kg) + " W") : ""}${hr.length ? stat("Hartslag", mean(hr)) + stat("Max. hartslag", Math.max(...hr)) : ""}${stat("Km per uur", one(km / s.length * 3600), "Gemiddeld, berekend uit je vermogen")}${cad.length ? stat("Cadans", mean(cad), "De cadans van je trainer kan afwijken") : ""}${r.segs?.length && goal.length ? stat("Op doel", pctOf(near, goal.length), "Deel van de tijd binnen 5% van je doelwattage") : ""}${stat("Belasting", A.load, "100 is een uur op je FTP")}${stat("Arbeid", Math.round(w.reduce((a, b) => a + b, 0) / 1000) + " kJ", "Wat je op de pedalen hebt geleverd")}</div>
     ${L && hr.length ? `<div class="label">Tijd per hartslagzone</div><div class="hrbar">${z.map((n, i) => n ? `<i style="flex:${n};background:var(--h${i + 1})"></i>` : "").join("")}</div><div class="hrkey">${z.map((n, i) => n ? `<span><i style="background:var(--h${i + 1})"></i>Zone ${i + 1}<b>${fmt(n)}</b></span>` : "").join("")}</div>` : ""}`;
 }
@@ -998,7 +998,18 @@ async function showDetail(r, box, { demo: isDemo, after, before }) {
   box.querySelector(".checkin").onclick = e => { const b = e.target.closest("[data-n]"); if (!b) return; const k = b.parentElement.dataset.feel, n = Number(b.dataset.n); r.feel = { ...r.feel, [k]: r.feel?.[k] === n ? undefined : n }; feel(); if (!isDemo) keep(r); };
   const nm = box.querySelector(".ridename"); if (nm) nm.onchange = async () => { const v = nm.value.trim(); if (!v || v === r.name) { nm.value = r.name; return; } r.name = v; await keep(r); if (!after) renderHist(); };
   let typing; const text = box.querySelector("textarea"), saveText = () => { clearTimeout(typing); if ((r.notes || "") === text.value) return; r.notes = text.value; if (!isDemo) keep(r); }; text.oninput = () => { clearTimeout(typing); typing = setTimeout(saveText, 600); }; text.onblur = saveText;
-  const kgIn = box.querySelector("[data-kg]"); if (kgIn) kgIn.onchange = async () => { const v = Math.round(Number(kgIn.value) * 10) / 10; if (!(v >= 30 && v <= 250)) return kgIn.classList.add("bad"); saveText(); settings.coach = { ...settings.coach, kg: v }; save("settings", settings); r.kg = v; if (!isDemo) await keep(r); showDetail(r, box, { demo: isDemo, after, before }); };
+  const kgIn = box.querySelector("[data-kg]");
+  if (kgIn) {
+    const useKg = async v => { saveText(); settings.coach = { ...settings.coach, kg: v }; save("settings", settings); r.kg = v; if (!isDemo) await keep(r); showDetail(r, box, { demo: isDemo, after, before }); };
+    kgIn.onchange = () => { const v = Math.round(Number(kgIn.value) * 10) / 10; v >= 30 && v <= 250 ? useKg(v) : kgIn.classList.add("bad"); };
+    const b = box.querySelector("[data-kgstrava]"), note = box.querySelector("[data-kgnote]"), get = async () => {
+      if (!strava.linked || !strava.data.profile) return openStrava(() => { if (strava.data?.profile) get(); else note.textContent = "Strava gaf geen toestemming om je profiel te lezen."; }, strava.linked);
+      b.disabled = true; note.textContent = "";
+      try { const p = await strava.me(); if (p?.kg) return useKg(p.kg); note.textContent = "Op Strava staat geen gewicht. Vul het hier in."; } catch (e) { note.textContent = e.message; }
+      b.disabled = false;
+    };
+    b.onclick = e => { e.preventDefault(); get(); };
+  }
   const row = document.createElement("div"); row.className = "row acts";
   const btn = (text, fn, cls) => { const b = document.createElement("button"); b.textContent = text; b.className = cls || ""; b.onclick = () => fn(b); row.append(b); };
   if (!isDemo) { stravaButton(r, row); garminButton(r, row); }
@@ -1359,11 +1370,11 @@ const strava = {
     }
     return null;
   },
-  /* FTP en hartslagzones van je Strava-profiel; null als daar geen toestemming voor is. */
+  /* FTP, gewicht en hartslagzones van je Strava-profiel; null als daar geen toestemming voor is. */
   async me() {
     if (!this.data?.profile) return null;
-    const [a, z] = [await this.call("/athlete"), await this.call("/athlete/zones")], ftp = Math.round(Number(a.ftp)), h = z.heart_rate?.zones?.slice(0, 4).map(x => Number(x.max));
-    return { ftp: ftp >= 50 && ftp <= 600 ? ftp : null, zones: goodZones(h) ? h : null, own: !!z.heart_rate?.custom_zones };
+    const [a, z] = [await this.call("/athlete"), await this.call("/athlete/zones")], ftp = Math.round(Number(a.ftp)), kg = Math.round(Number(a.weight) * 10) / 10, h = z.heart_rate?.zones?.slice(0, 4).map(x => Number(x.max));
+    return { ftp: ftp >= 50 && ftp <= 600 ? ftp : null, kg: kg >= 30 && kg <= 250 ? kg : null, zones: goodZones(h) ? h : null, own: !!z.heart_rate?.custom_zones };
   },
   failed(text) { throw new Error(/duplicate/i.test(text) ? "Deze rit staat al op Strava." : "Strava kon de rit niet verwerken: " + text); }
 };
@@ -1376,9 +1387,9 @@ function stravaError(status, j) {
 const goodZones = h => Array.isArray(h) && h.length === 4 && h.every((x, i) => Number.isInteger(x) && x >= 60 && x <= 230 && (!i || x >= h[i - 1] + 5));
 let asked = 0;
 async function stravaProfile() {
-  const box = $("stravaMe"), turn = ++asked, refresh = () => { if (!$("viewHome").hidden) renderHome(); if (!$("viewLib").hidden) renderLib(); stravaProfile(); };
+  const box = $("stravaMe"), turn = ++asked, refresh = () => { if (!$("viewHome").hidden) renderHome(); if (!$("viewLib").hidden) renderLib(); if (!$("viewSet").hidden) renderSet(); stravaProfile(); };
   if (!strava.data.profile) {
-    box.innerHTML = '<p class="note">Wil je je FTP en hartslagzones van Strava kunnen overnemen? Koppel dan één keer opnieuw, zodat Strava daar toestemming voor vraagt.</p><button class="small" id="sAgain">Opnieuw koppelen</button>';
+    box.innerHTML = '<p class="note">Wil je je FTP, gewicht en hartslagzones van Strava kunnen overnemen? Koppel dan één keer opnieuw, zodat Strava daar toestemming voor vraagt.</p><button class="small" id="sAgain">Opnieuw koppelen</button>';
     $("sAgain").onclick = () => openStrava(null, true); return;
   }
   if (!box.childElementCount) box.innerHTML = '<p class="note">Je gegevens ophalen…</p>';
@@ -1386,8 +1397,10 @@ async function stravaProfile() {
   if (turn !== asked) return;
   const same = p.zones && settings.hrZones?.join() === p.zones.join(), item = (title, text, id, label) => `<div class="offer"><div><b>${title}</b><span>${text}</span></div>${id ? `<button class="small" id="${id}">${label}</button>` : ""}</div>`;
   box.innerHTML = item("FTP", !p.ftp ? "Op Strava staat geen FTP." : p.ftp === settings.ftp ? `${p.ftp} W, gelijk aan hier.` : `Strava: ${p.ftp} W. Hier: ${settings.ftp} W${settings.ftpFrom === "test" ? ", uit je eigen test. Die past het best bij je trainer." : "."}`, p.ftp && p.ftp !== settings.ftp && "sFtp", "Overnemen")
+    + item("Gewicht", !p.kg ? "Op Strava staat geen gewicht." : p.kg === settings.coach?.kg ? `${one(p.kg)} kg, gelijk aan hier.` : `Strava: ${one(p.kg)} kg. Hier: ${settings.coach?.kg ? one(settings.coach.kg) + " kg" : "niet ingevuld"}.`, p.kg && p.kg !== settings.coach?.kg && "sKg", "Overnemen")
     + item("Hartslagzones", !p.zones ? "Op Strava staan geen bruikbare hartslagzones." : `Zone 2 is ${p.zones[0] + 1}–${p.zones[1]}, zone 4 is ${p.zones[2] + 1}–${p.zones[3]}. ${p.own ? "Zelf ingesteld op Strava." : "Standaard berekend door Strava."}${same ? " Je gebruikt deze." : ""}`, p.zones && "sZones", same ? "Niet meer gebruiken" : "Overnemen");
   if ($("sFtp")) $("sFtp").onclick = () => { settings.ftp = p.ftp; settings.ftpFrom = "strava"; settings.ftpAt = Date.now(); save("settings", settings); refresh(); };
+  if ($("sKg")) $("sKg").onclick = () => { settings.coach = { ...settings.coach, kg: p.kg }; save("settings", settings); refresh(); };
   if ($("sZones")) $("sZones").onclick = () => { settings.hrZones = same ? undefined : p.zones; save("settings", settings); refresh(); };
 }
 function stravaPill() { pill("btnStrava", strava.linked ? "on" : "off", "Strava gekoppeld", "Strava koppelen"); }
