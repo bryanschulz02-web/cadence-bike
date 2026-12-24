@@ -115,6 +115,9 @@ main { padding:26px 32px 24px; max-width:1420px; margin:0 auto; }
 :root.full body { grid-template-columns:minmax(0,1fr); } :root.full header { display:none; } :root.full main { max-width:1800px; }
 
 /* workouts en ritten */
+.shelf { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; margin:20px 0; } .shelf:empty { display:none; } #libIntro { margin:6px 0 0; } #libEmpty { margin:20px 0; }
+.shelf .tile { display:flex; flex-direction:column; gap:3px; } .shelf .chart { height:72px; margin:14px 0 18px; } .shelf .now { display:none; } .shelf .row { margin-top:auto; gap:7px; flex-wrap:nowrap; } .shelf .row button { flex:1 1 auto; padding:9px 6px; font-size:14.5px; } .shelf .when { display:block; color:var(--yellow); min-height:1.45em; } .shelf .chart { margin-top:6px; }
+.libsettings { display:grid; grid-template-columns:1fr 1fr; gap:16px 40px; } .libsettings .note { display:block; margin-top:8px; }
 .library { display:grid; grid-template-columns:250px minmax(0,1fr); gap:20px; align-items:start; margin-top:20px; }
 .list { display:flex; flex-direction:column; gap:4px; margin:0 -8px; } .list button { text-align:left; white-space:normal; border:0; padding:10px 14px; } .list button[aria-current=true] { background:var(--yellow); color:var(--ink); } .list small { display:block; color:var(--dim); font-weight:400; } .list button[aria-current=true] small { color:#55564f; }
 .settings { border-top:1px solid #46474e; padding-top:18px; margin-top:18px; }
@@ -172,7 +175,7 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
 #stravaError { color:var(--alarm); min-height:1.4em; margin:0 0 10px; }
 @media (max-width:860px) {
   body { display:block; } header { position:static; height:auto; border:0; flex-direction:row; flex-wrap:wrap; padding:16px; } .brand { display:none; } nav { flex-direction:row; margin:0; width:100%; } header > button { width:auto; flex:1; }
-  main { padding:12px 16px 24px; } .tiles, .cards, .starts, .bento, .library { grid-template-columns:minmax(0,1fr); } #mainTile { height:270px; } #message { left:16px; right:16px; } .week { grid-template-columns:minmax(0,1fr); } .day { min-height:0; } .two { grid-column:auto; } .recs { grid-template-columns:1fr 1fr; } nav { overflow-x:auto; } #autoTypes { grid-template-columns:1fr 1fr; } .choices { grid-template-columns:1fr; gap:0; }
+  main { padding:12px 16px 24px; } .tiles, .cards, .starts, .bento, .library, .libsettings { grid-template-columns:minmax(0,1fr); } #mainTile { height:270px; } #message { left:16px; right:16px; } .week { grid-template-columns:minmax(0,1fr); } .day { min-height:0; } .two { grid-column:auto; } .recs { grid-template-columns:1fr 1fr; } nav { overflow-x:auto; } #autoTypes { grid-template-columns:1fr 1fr; } .choices { grid-template-columns:1fr; gap:0; }
 }
 </style>
 </head>
@@ -276,22 +279,24 @@ textarea { display:block; width:100%; margin-top:7px; font:inherit; color:var(--
 </main>
 
 <main id="viewLib" hidden>
-  <div class="row"><h1>Workouts</h1><span class="gap"></span><button id="btnNew" class="primary">Nieuwe workout</button></div>
-  <div class="library">
-    <aside class="tile">
-      <div class="list" id="list"></div>
-      <div class="settings">
-        <label class="row">Mijn FTP <input id="ftp" type="number" min="50" max="600" style="width:86px"> watt</label>
-        <div class="row" style="margin-top:14px; gap:0"><button id="btnBackup" class="small">Back-up maken</button><button id="btnExport" class="quiet" style="font-size:15px; padding-left:0; margin-top:4px">Workouts delen</button></div>
-        <input type="file" id="file" accept=".json,.zwo,.erg,.mrc" multiple hidden>
-      </div>
-    </aside>
-    <section class="tile" id="libEmpty" hidden><h2>Nog geen workouts</h2><p class="note">Maak er een met Nieuwe workout, of haal een schema binnen met Schema importeren.</p></section>
-    <section class="tile" id="libEdit">
+  <div id="libHome">
+    <div class="row"><h1>Workouts</h1><span class="gap"></span><button id="btnNew" class="primary">Nieuwe workout</button></div>
+    <p class="note" id="libIntro">Dit zijn je bewaarde trainingen. Kies er een om nu te fietsen, zet hem op een dag in je planning of pas hem aan.</p>
+    <section class="tile" id="libEmpty" hidden><h2>Nog geen workouts</h2><p class="note">Een workout is een training die de weerstand van je trainer voor je regelt. Maak je eerste met Nieuwe workout, of haal een schema van je coach binnen met Schema importeren.</p></section>
+    <div class="shelf" id="list"></div>
+    <section class="tile libsettings">
+      <div><label class="row">Mijn FTP <input id="ftp" type="number" min="50" max="600" style="width:86px"> watt</label><span class="note">Het vermogen dat je ongeveer een uur volhoudt. Hiermee bepaalt de app hoe zwaar je workouts zijn.</span></div>
+      <div><div class="row"><button id="btnBackup" class="small">Back-up maken</button><button id="btnExport" class="small">Workouts delen</button></div><span class="note">Een back-up bevat ook je planning, ritten en FTP.</span></div>
+      <input type="file" id="file" accept=".json,.zwo,.erg,.mrc" multiple hidden>
+    </section>
+  </div>
+  <div id="libEdit" hidden>
+    <div class="row" style="margin-bottom:16px"><button id="btnBack">← Alle workouts</button><span class="note">Wijzigingen worden meteen bewaard.</span></div>
+    <section class="tile">
       <div class="row">
         <input id="name" aria-label="Naam van de workout" maxlength="60">
         <select id="unit" aria-label="Eenheid"><option value="w">Watt</option><option value="ftp">% FTP</option></select>
-        <button id="btnRide" class="primary">Deze fietsen</button>
+        <button id="btnRide" class="primary">Fietsen</button>
       </div>
       <p class="note" id="totals"></p>
       <div id="editWrap"><svg id="editChart" class="chart" preserveAspectRatio="none"></svg><div id="dragInfo" hidden></div></div>
@@ -1114,7 +1119,7 @@ async function importFiles(files) {
   }
   if (add.length) {
     savePlan(); chosen = undefined; editId = add[0].w.id; const dated = add.map(x => x.date).filter(Boolean).sort();
-    if (dated.length) { planWeek = monday(new Date((dated.find(d => d >= dkey(new Date())) || dated[0]) + "T12:00")); show("plan"); } else show("lib");
+    if (dated.length) { planWeek = monday(new Date((dated.find(d => d >= dkey(new Date())) || dated[0]) + "T12:00")); show("plan"); } else show("lib", true);
   }
   planned.sort(); const fresh = workouts.length - before, many = (n, a, b) => `${n} ${n === 1 ? a : b}`, short = k => new Date(k + "T12:00").toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
   if (!add.length && spans.length) { planWeek = monday(new Date(spans[0][0] + "T12:00")); show("plan"); }
@@ -1205,6 +1210,7 @@ $("pickBody").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   if ("auto" in b.dataset) { $("pick").close(); return openAuto(planDate); }
   if (b.dataset.wid) { addPlan(planDate, b.dataset.wid); $("pick").close(); renderPlan(); }
+  if (b.dataset.put) { const day = goodDate($("planDay").value); if (!day || day < dkey(new Date())) return $("planDay").classList.add("bad"); addPlan(day, b.dataset.put); $("pick").close(); renderLib(); say(`Ingepland op ${longDay(day)}. Je vindt hem terug bij Planning.`); }
   if (b.dataset.drop) { plan = plan.filter(p => p.id !== b.dataset.drop); savePlan(); $("pick").close(); renderPlan(); }
   if (b.dataset.go) { $("pick").close(); startWorkout(workouts.find(w => w.id === plan.find(p => p.id === b.dataset.go).wid)); }
 };
@@ -1518,7 +1524,8 @@ function info(e, text) {
 }
 let editId = load("last") || workouts[0]?.id;
 const current = () => workouts.find(w => w.id === editId) || workouts[0];
-function show(view) {
+function show(view, list) {
+  if (view === "lib") libList = !!list;
   if (view !== "ride" && document.documentElement.classList.contains("full")) fullscreen();
   const pages = { home: ["viewHome", "navRide"], ride: ["viewRide", "navRide"], lib: ["viewLib", "navLib"], plan: ["viewPlan", "navPlan"], hist: ["viewHist", "navHist"], prog: ["viewProg", "navProg"] };
   for (const [page, nav] of Object.values(pages)) { $(page).hidden = true; $(nav).removeAttribute("aria-current"); }
@@ -1532,8 +1539,17 @@ function changed() {
   save("workouts", workouts); renderList(); renderPreview();
   if (ride.status === "ready" && !ride.free && load("last") === current()?.id) prepare(current());
 }
+/* Overzicht van bewaarde workouts; aanpassen gebeurt op een eigen scherm. */
+let libList = true;
 function renderList() {
-  $("list").innerHTML = workouts.map(w => `<button data-id="${esc(w.id)}" aria-current="${w === current()}">${esc(w.name || "Naamloos")}<small>${fmt(length(segments(w)))}</small></button>`).join("");
+  if ($("libHome").hidden) return;
+  const today = dkey(new Date());
+  $("list").innerHTML = workouts.map(w => {
+    const s = segments(w), next = plan.filter(p => p.wid === w.id && p.date >= today).map(p => p.date).sort()[0], ok = s.length && !active() ? "" : "disabled", id = esc(w.id);
+    return `<section class="tile"><span class="title">${esc(w.name || "Naamloos")}</span><span class="note">${s.length ? fmt(length(s)) + (s.some(x => x.heart) ? ", op hartslag" : `, tot ${Math.max(...s.map(x => Math.max(x.a, x.b)))} W`) : "Nog geen blokken"}<span class="when">${next ? `Gepland op ${when(next + "T12:00")}` : ""}</span></span><svg class="chart" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="row"><button class="primary" data-ride-w="${id}" ${ok}>Fietsen</button><button data-plan-w="${id}" ${s.length ? "" : "disabled"}>Inplannen</button><button data-edit-w="${id}">Aanpassen</button></div></section>`;
+  }).join("");
+  $("list").querySelectorAll("svg").forEach((c, n) => drawChart(c, segments(workouts[n])));
 }
 function renderPreview() {
   if (!current()) return;
@@ -1560,7 +1576,8 @@ function renderCards() {
   $("bcards").innerHTML = w.blocks.map((b, n) => { const [big, sub] = face(b); return `<button class="bcard" data-open="${n}" aria-pressed="${n === chosen}">${names[b.type]}<b>${big}</b>${sub}</button>`; }).join("");
 }
 function renderLib() {
-  $("ftp").value = settings.ftp; $("libEmpty").hidden = !!current(); $("libEdit").hidden = !current(); if (!current()) return renderList();
+  $("ftp").value = settings.ftp; const over = libList || !current();
+  $("libEmpty").hidden = $("libIntro").hidden = false; $("libEmpty").hidden = !!current(); $("libIntro").hidden = !current(); $("libHome").hidden = !over; $("libEdit").hidden = over; if (over) return renderList();
   const w = current(), u = w.unit === "ftp" ? "%" : "W";
   $("name").value = w.name; $("unit").value = w.unit; $("ftp").value = settings.ftp;
   const field = (i, k, label, v, time) => `<div class="field"><span>${label}</span><div><button data-step="-1" data-i="${i}" data-k="${k}" aria-label="${label} lager">−</button><input data-i="${i}" data-k="${k}" ${time ? "data-time" : 'inputmode="numeric"'} placeholder="uit" aria-label="${label}" value="${time ? fmt(v) : v ?? ""}"><button data-step="1" data-i="${i}" data-k="${k}" aria-label="${label} hoger">+</button></div></div>`;
@@ -1687,7 +1704,13 @@ $("unit").onchange = e => {
   const all = list => list.forEach(b => { if (b.blocks) all(b.blocks); if (b.p !== undefined) b.p = conv(b.p); if (b.p2 !== undefined) b.p2 = conv(b.p2); }); all(w.blocks); changed(); renderLib();
 };
 $("ftp").oninput = e => { const v = Math.round(Number(e.target.value)), ok = v >= 50 && v <= 600; e.target.classList.toggle("bad", !ok); if (ok) { settings.ftp = v; settings.ftpFrom = undefined; save("settings", settings); changed(); } };
-$("list").onclick = e => { const b = e.target.closest("[data-id]"); if (b) { editId = b.dataset.id; chosen = undefined; renderLib(); } };
+$("list").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return; const find = id => workouts.find(w => w.id === id), { rideW, planW, editW } = b.dataset;
+  if (rideW) return startWorkout(find(rideW));
+  if (editW) { editId = editW; chosen = undefined; return show("lib"); }
+  if (planW) openPick(`${find(planW).name} inplannen`, `<label class="row" style="margin:18px 0">Op welke dag? <input type="date" id="planDay" min="${dkey(new Date())}" value="${dkey(new Date())}"></label><div class="row" style="margin-bottom:10px"><button class="primary" data-put="${planW}">Inplannen</button></div>`);
+};
+$("btnBack").onclick = () => show("lib", true);
 /* Niet "Nieuwe workout" noemen: dan lijkt een bewaarde workout op de knop om er een te maken. */
 function freeName() { let n = 1; const has = x => workouts.some(w => w.name === x); while (has(n > 1 ? `Mijn workout ${n}` : "Mijn workout")) n++; return n > 1 ? `Mijn workout ${n}` : "Mijn workout"; }
 $("btnBlank").onclick = () => { $("fresh").close(); show("lib"); const w = { id: newId(), name: freeName(), unit: "w", blocks: [{ type: "steady", sec: 300, p: 100 }] }; workouts.push(w); chosen = undefined; editId = w.id; changed(); renderLib(); $("name").select(); };
@@ -1695,7 +1718,7 @@ $("btnCopy").onclick = () => { const w = cleanWorkout(current()); w.name = (w.na
 $("btnDelete").onclick = () => {
   if (!confirm(`“${current().name}” verwijderen?`)) return;
   const gone = current(); workouts = workouts.filter(w => w !== gone); plan = plan.filter(p => p.wid !== gone.id); savePlan();
-  chosen = undefined; editId = workouts[0]?.id; save("workouts", workouts); if (ride.status === "ready" && load("last") === gone.id) prepare(workouts[0]); renderLib();
+  chosen = undefined; libList = true; editId = workouts[0]?.id; save("workouts", workouts); if (ride.status === "ready" && load("last") === gone.id) prepare(workouts[0]); renderLib();
 };
 /* Back-up: workouts, planning, ritten en instellingen. Strava-codes gaan bewust niet mee. */
 $("btnBackup").onclick = async () => {
@@ -1724,7 +1747,7 @@ $("file").onchange = async e => { await importFiles([...e.target.files]); e.targ
 document.ondragover = e => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); };
 document.ondrop = e => { if (e.dataTransfer?.files.length) { e.preventDefault(); if (!active()) importFiles([...e.dataTransfer.files]); } };
 $("btnRide").onclick = () => { $("summary").hidden = true; prepare(current()); show("ride"); };
-$("navRide").onclick = $("navBrand").onclick = () => show(active() ? "ride" : "home"); $("navLib").onclick = () => show("lib"); $("navHist").onclick = () => show("hist"); $("navPlan").onclick = () => show("plan"); $("navProg").onclick = () => show("prog");
+$("navRide").onclick = $("navBrand").onclick = () => show(active() ? "ride" : "home"); $("navLib").onclick = () => show("lib", true); $("navHist").onclick = () => show("hist"); $("navPlan").onclick = () => show("plan"); $("navProg").onclick = () => show("prog");
 window.onresize = () => { if (!$("viewRide").hidden) show("ride"); };
 $("btnOther").onclick = () => show("home");
 $("viewHome").onclick = e => {
