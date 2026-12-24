@@ -89,7 +89,12 @@ main { padding:26px 32px 24px; max-width:1420px; margin:0 auto; }
 .side { display:flex; flex-wrap:wrap; gap:18px; min-width:0; } .side .tile { flex:1 1 40%; display:flex; flex-direction:column; justify-content:space-between; padding:17px 20px; overflow:hidden; } #timeTile { flex-basis:100%; }
 .side .value { font-size:clamp(34px,min(3.5vw,7vh),60px); } #timeTile .value { font-size:clamp(50px,min(6vw,11.5vh),104px); }
 #count { position:absolute; inset:0; background:var(--yellow); display:flex; align-items:center; gap:24px; padding:0 26px; } #count b { font:500 clamp(90px,17vh,170px)/1 var(--num); letter-spacing:-.05em; } #count span { font-size:20px; }
-.spark { width:100%; height:26px; display:block; } .spark polyline { fill:none; stroke:var(--lilac); stroke-width:2; vector-effect:non-scaling-stroke; }
+.side .pulse { flex:1.5 1 48%; justify-content:flex-start; padding-bottom:0; } .side .total { flex:1 1 30%; justify-content:flex-start; } .total .label { min-height:26px; line-height:26px; } .side .progress { flex:none; }
+.pulse .top { min-height:26px; } .zonechip { font-size:13.5px; font-weight:500; line-height:1; padding:6px 11px; border-radius:99px; color:var(--lilac); background:#c6c2f01f; }
+.trace { flex:1 1 0; height:0; min-height:0; width:calc(100% + 40px); margin:2px -20px 0; display:block; overflow:visible; --tone:var(--lilac); color:var(--tone); } .trace.power { --tone:var(--yellow); }
+.trace .line { fill:none; stroke:var(--tone); stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round; } .trace .fill { fill:url(#traceFill); } .trace .dot { fill:var(--tone); stroke:#303136; stroke-width:3; } .trace .wave { fill:var(--tone); opacity:0; transform-box:fill-box; transform-origin:center; animation:beat 1s ease-out infinite; }
+@keyframes beat { 0% { transform:scale(.5); opacity:.55; } 70%,100% { transform:scale(1.5); opacity:0; } }
+.progress { height:7px; border-radius:9px; background:#4b4c53; margin-top:auto; overflow:hidden; } .progress i { display:block; height:100%; width:0; border-radius:9px; background:var(--text); }
 .wide { grid-column:1/-1; padding:14px 22px 16px !important; }
 .strip { display:flex; flex-wrap:wrap; gap:4px 30px; margin-bottom:10px; color:var(--dim); font-size:15px; } .strip b { color:var(--text); font-weight:500; margin-left:7px; font-variant-numeric:tabular-nums; }
 .chart { overflow:visible; display:block; width:100%; height:170px; } #rideChart { height:88px; } .chart polyline, .chart .now { filter:drop-shadow(0 0 1.5px #222327) drop-shadow(0 0 1px #222327); }
@@ -103,7 +108,7 @@ main { padding:26px 32px 24px; max-width:1420px; margin:0 auto; }
 #ring circle { fill:none; stroke-width:18; stroke-linecap:round; transform:rotate(-90deg); transform-origin:200px 200px; } #ring .track { stroke:#4b4c53; } #mainTile.yellow #ring .track { stroke:#21222626; }
 #ring .fill { stroke:var(--lilac); stroke-dasharray:0 360; transition:stroke-dasharray .6s ease-out, stroke .4s; } #mainTile.yellow #ring .fill { stroke:var(--ink); } #ring.high .fill { stroke:var(--alarm); } #ring.high #rState { fill:var(--alarm); }
 #ring .goalzone { stroke:var(--mark); stroke-width:5; stroke-linecap:butt; }
-@media (prefers-reduced-motion:reduce) { #needle, #mainTile { transition:none; } }
+@media (prefers-reduced-motion:reduce) { #needle, #mainTile { transition:none; } .trace .wave { animation:none; } }
 .ask { margin-bottom:16px; font-size:19px; } .rpe { display:grid; grid-template-columns:repeat(10,1fr); gap:8px; margin:12px 0 16px; }
 .rpe button { padding:11px 0; font-size:19px; } .rpe button[aria-pressed=true] { background:var(--yellow); border-color:var(--yellow); color:var(--ink); }
 :root.full body { grid-template-columns:minmax(0,1fr); } :root.full header { display:none; } :root.full main { max-width:1800px; }
@@ -243,8 +248,9 @@ dialog li label { display:block; color:var(--dim); font-size:15px; margin-top:10
     <div class="side">
       <section class="tile paper" id="timeTile"><div class="title" id="lLeft">Blok nog</div><div class="value" id="mLeft">–</div><div class="label">Hierna <b id="mNext">–</b></div>
         <div id="count" hidden><b id="cNum"></b><span id="cNext"></span></div></section>
-      <section class="tile"><div class="label">Totaal nog</div><div class="value" id="mTotal">–</div></section>
-      <section class="tile"><div class="label" id="lThird">Hartslag</div><div class="value"><span id="mHeart">–</span></div><svg class="spark" id="spark" viewBox="0 0 180 26" preserveAspectRatio="none" aria-hidden="true"><polyline/></svg></section>
+      <section class="tile total"><div class="label">Totaal nog</div><div class="value" id="mTotal">–</div><div class="progress"><i id="mDone"></i></div></section>
+      <section class="tile pulse"><div class="top"><span class="label" id="lThird">Hartslag</span><span class="zonechip" id="mZone" hidden></span></div><div class="value"><span id="mHeart">–</span></div>
+        <svg class="trace" id="spark" aria-hidden="true"><defs><linearGradient id="traceFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".34"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path class="fill"/><path class="line"/><circle class="wave" r="11"/><circle class="dot" r="6.5"/></svg></section>
     </div>
     <section class="tile wide" id="chartTile">
       <div class="strip"><div>Gefietst<b id="mTime">0:00</b></div><div>Gemiddeld<b id="mAvg">–</b></div><div>Cadans<b id="mCad">–</b></div><div>Intensiteit<b id="mInt"></b></div><div>Hartslaggrens<b id="mCap"></b></div><div>Automatisch<b id="mAuto"></b></div></div>
@@ -1250,6 +1256,27 @@ async function keepAwake() { try { if (!lock || lock.released) lock = await navi
 document.addEventListener("visibilitychange", () => { if (!document.hidden && active()) keepAwake(); });
 
 /* ---------- ritscherm ---------- */
+/* Lijn in het hartslagvak: de laatste 4 minuten, ook vóór de start en tijdens pauze. In hartslagblokken toont hij je vermogen. */
+const TRACE = 240, trace = []; let traceKey = "";
+function drawTrace(power) {
+  const now = performance.now() / 1000, pick = power ? 2 : 1, svg = $("spark");
+  if (!trace.length || now - trace[trace.length - 1][0] >= 1) { trace.push([now, heartNow() || 0, powerFresh() ? live.power : 0]); while (now - trace[0][0] > TRACE) trace.shift(); }
+  const last = trace[trace.length - 1], W = svg.clientWidth, H = svg.clientHeight, on = !!last[pick] && W > 60 && H > 22, key = [last[0], power, W, H, on].join();
+  svg.style.visibility = on ? "" : "hidden"; if (key === traceKey || !on) return; traceKey = key;
+  /* Gemiddelden van 4 seconden (vermogen 6) maken de lijn rustig; het laatste punt is de actuele waarde. */
+  const step = power ? 6 : 4, buckets = new Map(); let from = trace.length - 1; while (from > 0 && trace[from - 1][pick]) from--;
+  for (const q of trace.slice(from)) { const b = Math.floor(q[0] / step); (buckets.get(b) || buckets.set(b, []).get(b)).push(q); }
+  const pts = [...buckets.values()].map(a => [a.reduce((s, q) => s + q[0], 0) / a.length, a.reduce((s, q) => s + q[pick], 0) / a.length]); pts[pts.length - 1][0] = last[0];
+  const v = pts.map(p => p[1]), mid = (Math.max(...v) + Math.min(...v)) / 2, span = Math.max(power ? 80 : 24, (Math.max(...v) - Math.min(...v)) * 1.15), right = W - 26, first = pts[0][0], scale = Math.max(60, last[0] - first);
+  const P = pts.map(p => [right - (last[0] - p[0]) / scale * right, 13 + (1 - (p[1] - mid + span / 2) / span) * (H - 13 - Math.min(22, H * .3))]);
+  let d = `M${P[0].map(x => x.toFixed(1))}`;
+  for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], c = (a[0] + b[0]) / 2; d += ` C${c.toFixed(1)},${a[1].toFixed(1)} ${c.toFixed(1)},${b[1].toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}`; }
+  const end = P[P.length - 1]; svg.classList.toggle("power", power); svg.querySelector(".fill").style.opacity = clamp((last[0] - first) / 25, 0, 1).toFixed(2);
+  svg.querySelector(".line").setAttribute("d", d); svg.querySelector(".fill").setAttribute("d", `${d} L${W},${end[1].toFixed(1)} L${W},${H} L${P[0][0].toFixed(1)},${H} Z`);
+  for (const c of svg.querySelectorAll("circle")) { c.setAttribute("cx", end[0].toFixed(1)); c.setAttribute("cy", end[1].toFixed(1)); }
+  /* Het puntje klopt mee. Alleen bijstellen bij een duidelijk ander tempo, anders hapert de animatie. */
+  const wave = svg.querySelector(".wave"), pace = Math.round(60 / (heartNow() || 60) * 20) / 20 + "s"; if (wave.style.animationDuration !== pace) wave.style.animationDuration = pace;
+}
 const set = (id, t) => { const e = $(id); if (e.textContent !== String(t)) e.textContent = t; };
 function render() {
   $("cockpit").hidden = !$("summary").hidden;
@@ -1289,11 +1316,10 @@ function render() {
   set("mNext", next?.heart ? `${fmt(next.end - next.start)} op hartslag ${next.hrMin}–${next.hrMax}` : next && s ? `${fmt(next.end - next.start)} op ${next.a === next.b ? f(next.a) : f(next.a) + "–" + f(next.b)} W` : "einde");
   const secs = s ? Math.ceil(s.end - ride.pos) : 0, counting = ride.status === "running" && !!next && !!s && secs <= 3 && secs > 0 && s.end - s.start > 10;
   $("count").hidden = !counting; if (counting) { set("cNum", secs); set("cNext", "Daarna " + $("mNext").textContent); }
-  const sp = $("spark"); sp.toggleAttribute("hidden", byHeart || !beats);
-  if (sp.dataset.n !== String(ride.samples.length)) {
-    sp.dataset.n = ride.samples.length; const h = ride.samples.slice(-180).map(q => q[2]).filter(Boolean), lo = Math.min(...h) - 4, hi = Math.max(...h) + 4;
-    sp.firstElementChild.setAttribute("points", h.map((v, i) => `${180 - h.length + i},${(26 - (v - lo) / (hi - lo) * 26).toFixed(1)}`).join(" "));
-  }
+  $("mDone").style.width = ride.total ? `${clamp(ride.pos / ride.total * 100, 0, 100)}%` : "0";
+  const hz = beats && settings.hrTop && !byHeart ? 1 + [.65, .755, .835, .925].filter(q => beats / settings.hrTop > q).length : 0;
+  $("mZone").hidden = !hz; if (hz) set("mZone", `Zone ${hz}`);
+  drawTrace(byHeart);
   $("mTime").parentElement.hidden = ride.free; set("mTime", fmt(Math.floor(ride.time))); set("mAvg", ride.samples.length ? mean(ride.samples.map(x => x[1])) + " W" : "–");
   set("mCad", live.cadence === null || !powerFresh() ? "–" : Math.round(live.cadence)); set("mInt", Math.round(ride.factor * 100) + "%");
   set("btnStart", { ready: "Start", waiting: "Pauze", running: "Pauze", paused: "Verder", done: "Opnieuw" }[ride.status]);
