@@ -15,6 +15,7 @@
   --yellow:#fef07b; --paper:#dddddb; --ink:#212226; --lilac:#c6c2f0; --alarm:#ff9382;
   --volt:var(--yellow); --heart:var(--lilac); --panel:var(--card);
   --z1:#4b4c53; --z2:#63646b; --z3:#8f8b66; --z4:#c8bf6d; --z5:#fef07b; --z6:#fef07b;
+  --h1:#b9bac1; --h2:#a6cdf7; --h3:#a5dfae; --h4:#ffc08a; --h5:#ff9a8b;
   --num:"Avenir Next",system-ui,sans-serif; }
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
@@ -89,10 +90,10 @@ main { padding:26px 32px 24px; max-width:1420px; margin:0 auto; }
 .side { display:flex; flex-wrap:wrap; gap:18px; min-width:0; } .side .tile { flex:1 1 40%; display:flex; flex-direction:column; justify-content:space-between; padding:17px 20px; overflow:hidden; } #timeTile { flex-basis:100%; }
 .side .value { font-size:clamp(34px,min(3.5vw,7vh),60px); } #timeTile .value { font-size:clamp(50px,min(6vw,11.5vh),104px); }
 #count { position:absolute; inset:0; background:var(--yellow); display:flex; align-items:center; gap:24px; padding:0 26px; } #count b { font:500 clamp(90px,17vh,170px)/1 var(--num); letter-spacing:-.05em; } #count span { font-size:20px; }
-.side .pulse { flex:1.5 1 48%; justify-content:flex-start; padding-bottom:0; } .side .total { flex:1 1 30%; justify-content:flex-start; } .total .label { min-height:26px; line-height:26px; } .side .progress { flex:none; }
-.pulse .top { min-height:26px; } .zonechip { font-size:13.5px; font-weight:500; line-height:1; padding:6px 11px; border-radius:99px; color:var(--lilac); background:#c6c2f01f; }
-.trace { flex:1 1 0; height:0; min-height:0; width:calc(100% + 40px); margin:2px -20px 0; display:block; overflow:visible; --tone:var(--lilac); color:var(--tone); } .trace.power { --tone:var(--yellow); }
-.trace .line { fill:none; stroke:var(--tone); stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round; } .trace .fill { fill:url(#traceFill); } .trace .dot { fill:var(--tone); stroke:#303136; stroke-width:3; } .trace .wave { fill:var(--tone); opacity:0; transform-box:fill-box; transform-origin:center; animation:beat 1s ease-out infinite; }
+.side .pulse { --tone:var(--lilac); background:linear-gradient(160deg,color-mix(in srgb,var(--tone) var(--tint,0%),#35363c),color-mix(in srgb,var(--tone) var(--tint,0%),#2d2e33)); transition:background .6s; flex:1.5 1 48%; justify-content:flex-start; padding-bottom:0; } .side .total { flex:1 1 30%; justify-content:flex-start; } .total .label { min-height:26px; line-height:26px; } .side .progress { flex:none; }
+.pulse .top { min-height:26px; } .zonechip { font-size:13.5px; font-weight:500; line-height:1; padding:6px 11px; border-radius:99px; color:var(--ink); background:var(--tone); transition:background .6s; }
+.trace { flex:1 1 0; height:0; min-height:0; width:calc(100% + 40px); margin:2px -20px 0; display:block; overflow:visible; color:var(--tone); } .trace.power { --tone:var(--yellow); }
+.trace .line, .trace .dot, .trace .wave { transition:stroke .6s, fill .6s; } .trace .line { fill:none; stroke:var(--tone); stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round; } .trace .fill { fill:url(#traceFill); } .trace .dot { fill:var(--tone); stroke:#33343a; stroke-width:3; } .trace .wave { fill:var(--tone); opacity:0; transform-box:fill-box; transform-origin:center; animation:beat 1s ease-out infinite; }
 @keyframes beat { 0% { transform:scale(.5); opacity:.55; } 70%,100% { transform:scale(1.5); opacity:0; } }
 .progress { height:7px; border-radius:9px; background:#4b4c53; margin-top:auto; overflow:hidden; } .progress i { display:block; height:100%; width:0; border-radius:9px; background:var(--text); }
 .wide { grid-column:1/-1; padding:14px 22px 16px !important; }
@@ -161,6 +162,7 @@ dialog li label { display:block; color:var(--dim); font-size:15px; margin-top:10
 #pickList { display:grid; gap:6px; margin:16px 0; } #pickList button { display:flex; justify-content:space-between; gap:12px; text-align:left; white-space:normal; border:0; background:#28292d; padding:12px 16px; } #pickList span + span { color:var(--dim); font-weight:400; }
 .two { grid-column:span 2; } .bars { display:flex; gap:14px; align-items:flex-end; height:170px; margin-top:auto; } .bars div { flex:1; min-width:0; text-align:center; font-size:13px; white-space:nowrap; color:var(--dim); font-variant-numeric:tabular-nums; } .bars i { display:block; border-radius:8px; background:#55565d; margin:4px 0 6px; min-height:4px; } .bars .now { color:var(--text); } .bars .now i { background:repeating-linear-gradient(135deg,#22232759 0 1.5px,transparent 1.5px 7px),var(--yellow); }
 .recs { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:auto; } .recs div { background:#28292d; border-radius:16px; padding:14px 15px; color:var(--dim); font-size:14px; } .recs b { display:block; font:400 29px/1.25 var(--num); letter-spacing:-.03em; color:var(--text); }
+.zonetile .seg { padding:3px; } .zonetile .seg button { padding:5px 11px; font-size:13.5px; }
 .zrow { display:grid; grid-template-columns:26px 1fr 58px; gap:10px; align-items:center; font-size:14px; color:var(--dim); margin-top:7px; } .zrow i { height:11px; border-radius:6px; background:#55565d; min-width:3px; } .zrow span:last-child { text-align:right; color:var(--text); font-variant-numeric:tabular-nums; } #tilesProg .tile { min-height:262px; }
 .tile.paper .seg, .tile.yellow .seg { background:#2122261a; } .tile.yellow .seg [aria-pressed=true] { background:var(--ink); color:#fff; }
 .newrec { background:var(--yellow); color:var(--ink); border-radius:14px; padding:10px 16px; margin:0 0 14px; font-weight:500; }
@@ -392,7 +394,9 @@ function analyse(r) {
   const np = k ? (four / k) ** .25 : mean(w), hard = np / ftp;
   for (const [n] of SPANS) { let b = 0; for (let i = n; i <= w.length; i++) b = Math.max(b, over(i, n)); if (b) best[n] = Math.round(b); }
   for (const x of w) { const z = ZONES.findIndex(q => x / ftp <= q); zones[z < 0 ? 5 : z]++; }
-  return { load: Math.round(w.length / 3600 * hard * hard * 100), hard: Math.round(hard * 100) / 100, best, zones };
+  /* Seconden per hartslag, zodat de zones kloppen als je ze later aanpast. */
+  const beats = {}; for (const s of r.samples) if (s[2]) beats[s[2]] = (beats[s[2]] || 0) + 1;
+  return { beats, load: Math.round(w.length / 3600 * hard * hard * 100), hard: Math.round(hard * 100) / 100, best, zones };
 }
 /* ---------- ritten ----------
    IndexedDB: "meta" voor de lijst, "data" voor de hele rit. Zonder database blijven ritten alleen in het geheugen. */
@@ -1065,15 +1069,19 @@ function renderToday(all) {
 async function renderProg() {
   const all = await rides.list(), f = form(all), now = new Date(), fresh = f.fit - f.tired, week0 = monday(now);
   const weeks = Array.from({ length: 8 }, (_, i) => { const from = plusDays(week0, (i - 7) * 7), to = plusDays(from, 7); return { from, load: all.filter(m => m.id >= from && m.id < to).reduce((s, m) => s + (m.load || 0), 0) }; });
-  const top = Math.max(1, ...weeks.map(w => w.load)), month = all.filter(m => now - m.id < 28 * DAY && m.zones), z = [0, 1, 2, 3, 4, 5].map(i => month.reduce((s, m) => s + m.zones[i], 0)), ztop = Math.max(1, ...z);
+  const byHr = !!settings.progHr, limits = hrLimits(), top = Math.max(1, ...weeks.map(w => w.load)), month = all.filter(m => now - m.id < 28 * DAY && m.zones), z = byHr ? [1, 2, 3, 4, 5].map(i => month.reduce((s, m) => s + Object.entries(m.beats || {}).reduce((q, [b, n]) => q + (hrZone(Number(b)) === i ? n : 0), 0), 0)) : [0, 1, 2, 3, 4, 5].map(i => month.reduce((s, m) => s + m.zones[i], 0)), ztop = Math.max(1, ...z);
   const records = SPANS.map(([n, label]) => { const best = all.filter(m => m.best?.[n]).sort((x, y) => y.best[n] - x.best[n])[0]; return `<div>${label}<b>${best ? best.best[n] + " W" : "–"}</b>${best ? when(best.id) : "nog geen"}</div>`; }).join("");
   $("tilesProg").innerHTML = `<section class="tile two"><div class="top"><span class="title">Belasting per week</span></div><div class="bars" role="img" aria-label="Belasting van de laatste acht weken, deze week ${weeks[7].load}">${weeks.map((w, i) => `<div class="${i === 7 ? "now" : ""}" title="Week van ${when(w.from)}">${w.load || ""}<i style="height:${Math.round(w.load / top * 118)}px"></i>${w.from.getDate()}/${w.from.getMonth() + 1}</div>`).join("")}</div></section>
     <section class="tile yellow"><span class="title">Je vorm</span>${f.days >= 21 ? `<div class="value" style="margin:auto 0 4px">${fresh > 5 ? "Fris" : fresh < -10 ? "Vermoeid" : "In balans"}</div>` : `<div style="margin:auto 0 8px; font-size:22px; line-height:1.3">Nog even verzamelen</div><div class="label" style="margin-bottom:8px">Na 3 weken fietsen is dit betrouwbaar.</div>`}
       <div class="legend" title="Gemiddelde belasting per dag over ongeveer 6 weken"><span>Conditie</span><b>${Math.round(f.fit)}</b></div><div class="legend" title="Gemiddelde belasting per dag over ongeveer 1 week"><span>Vermoeidheid</span><b>${Math.round(f.tired)}</b></div></section>
     <section class="tile two"><span class="title">Records</span><div class="label">Je hoogste gemiddelde vermogen</div><div class="recs">${records}</div></section>
-    <section class="tile"><span class="title">Tijd per zone</span><div class="label" style="margin-bottom:auto">Laatste 4 weken</div>${z.map((s, i) => `<div class="zrow"><span>Z${i + 1}</span><i style="width:${s / ztop * 100}%"></i><span>${s >= 60 ? Math.floor(s / 3600) + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") : "0:00"}</span></div>`).join("")}</section>
+    <section class="tile zonetile"><div class="top"><span class="title">Zones</span><div class="seg" id="progZones"><button data-v="" aria-pressed="${!byHr}">Vermogen</button><button data-v="1" aria-pressed="${byHr}">Hartslag</button></div></div><div class="label" style="margin-bottom:auto">Tijd in de laatste 4 weken</div>${byHr && !limits ? `<div style="margin:auto 0"><label>Vul je maximale hartslag in, of neem je zones over van Strava.<input id="progMax" type="number" min="120" max="230" placeholder="bijv. 190" style="display:block; width:120px; margin-top:12px"></label></div>`
+      : z.map((s, i) => `<div class="zrow"${byHr ? ` title="Zone ${i + 1}: ${i === 0 ? `tot ${limits[0]}` : i === 4 ? `boven ${limits[3]}` : `${limits[i - 1] + 1}–${limits[i]}`}"` : ""}><span>Z${i + 1}</span><i style="width:${s / ztop * 100}%${byHr ? `; background:var(--h${i + 1})` : ""}"></i><span>${s >= 60 ? Math.floor(s / 3600) + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") : "0:00"}</span></div>`).join("")}</section>
     <p class="note" style="grid-column:1/-1; margin:0">Belasting 100 is een uur op je FTP. De app ziet alleen je fietsritten, dus tel krachttraining en andere sporten zelf mee.</p>`;
 }
+
+$("tilesProg").onclick = e => { const b = e.target.closest("#progZones [data-v]"); if (b) { settings.progHr = b.dataset.v ? true : undefined; save("settings", settings); renderProg(); } };
+$("tilesProg").onchange = e => { if (e.target.id !== "progMax") return; const v = Math.round(Number(e.target.value)); if (v >= 120 && v <= 230) { settings.hrTop = v; save("settings", settings); renderProg(); } else e.target.classList.add("bad"); };
 
 /* ---------- planning ---------- plan: [{ id, date: "2027-01-04", wid }] */
 let plan = load("plan", []), planWeek = monday(new Date()), planDate = null; if (!Array.isArray(plan)) plan = [];
@@ -1293,6 +1301,18 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && ac
 
 /* ---------- ritscherm ---------- */
 /* Lijn in het hartslagvak: de laatste 4 minuten, ook vóór de start en tijdens pauze. In hartslagblokken toont hij je vermogen. */
+/* Hartslagzone 1 tot en met 5, of 0 als er geen zones bekend zijn. */
+const hrLimits = () => goodZones(settings.hrZones) ? settings.hrZones : settings.hrTop ? [.65, .755, .835, .925].map(q => Math.floor(q * settings.hrTop)) : null;
+const hrZone = b => { const l = hrLimits(); return l && b ? 1 + l.filter(q => b > q).length : 0; };
+/* Rond een grens wisselt de kleur pas bij 2 slagen verschil of na 6 seconden, zodat hij niet knippert. */
+let zoneShown = 0, zoneSince = 0;
+function steadyZone(b) {
+  const z = hrZone(b), now = performance.now();
+  if (z === zoneShown) zoneSince = 0;
+  else if (!z || !zoneShown || hrZone(b + (z > zoneShown ? -2 : 2)) === z || zoneSince && now - zoneSince > 6000) { zoneShown = z; zoneSince = 0; }
+  else if (!zoneSince) zoneSince = now;
+  return zoneShown;
+}
 const TRACE = 240, trace = []; let traceKey = "";
 function drawTrace(power) {
   const now = performance.now() / 1000, pick = power ? 2 : 1, svg = $("spark");
@@ -1353,8 +1373,9 @@ function render() {
   const secs = s ? Math.ceil(s.end - ride.pos) : 0, counting = ride.status === "running" && !!next && !!s && secs <= 3 && secs > 0 && s.end - s.start > 10;
   $("count").hidden = !counting; if (counting) { set("cNum", secs); set("cNext", "Daarna " + $("mNext").textContent); }
   $("mDone").style.width = ride.total ? `${clamp(ride.pos / ride.total * 100, 0, 100)}%` : "0";
-  const hz = !beats || byHeart || !hrReady() ? 0 : 1 + (goodZones(settings.hrZones) ? settings.hrZones : [.65, .755, .835, .925].map(q => q * settings.hrTop)).filter(q => beats > q).length;
+  const hz = byHeart ? 0 : steadyZone(beats), box = $("mZone").closest(".pulse");
   $("mZone").hidden = !hz; if (hz) set("mZone", `Zone ${hz}`);
+  box.style.setProperty("--tone", hz ? `var(--h${hz})` : "var(--lilac)"); box.style.setProperty("--tint", hz ? "17%" : "0%");
   drawTrace(byHeart);
   $("mTime").parentElement.hidden = ride.free; set("mTime", fmt(Math.floor(ride.time))); set("mAvg", ride.samples.length ? mean(ride.samples.map(x => x[1])) + " W" : "–");
   set("mCad", live.cadence === null || !powerFresh() ? "–" : Math.round(live.cadence)); set("mInt", Math.round(ride.factor * 100) + "%");
@@ -1649,7 +1670,7 @@ const previous = load("ride", null);
 if (previous?.samples?.length) rides.put(previous).then(ok => { if (ok) localStorage.removeItem("ft.ride"); if (!$("viewHome").hidden) renderHome(); }).catch(() => {});
 stravaPill(); show("home");
 /* Ritten van vóór deze versie krijgen eenmalig hun belasting en records. */
-(async () => { let n = 0; for (const m of await rides.list()) if (m.load === undefined) { const r = await rides.get(m.id); if (r?.samples?.length) { await rides.put(r); n++; } } if (n && !$("viewHome").hidden) renderHome(); })().catch(() => {});
+(async () => { let n = 0; for (const m of await rides.list()) if (m.load === undefined || !m.beats) { const r = await rides.get(m.id); if (r?.samples?.length) { await rides.put(r); n++; } } if (n && !$("viewHome").hidden) renderHome(); if (n && !$("viewProg").hidden) renderProg(); })().catch(() => {});
 
 /* De klok loopt in een worker, zodat hij doorloopt als Chrome op de achtergrond staat. */
 let lastTick = performance.now();
